@@ -11,28 +11,42 @@ app.use(express.static("public"));
 
 const ai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
+app.get("/api/health", (req, res) => {
+  res.json({ status: "PRANAY AI is running" });
+});
+
 app.post("/api/chat", async (req, res) => {
   try {
+    const message = req.body.message;
+
+    if (!message || !message.trim()) {
+      return res.status(400).json({ error: "Message रिकामा आहे." });
+    }
+
     const model = ai.getGenerativeModel({
       model: "gemini-3.5-flash-lite"
     });
 
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
+    res.flushHeaders?.();
 
-    const result = await model.generateContentStream(req.body.message);
+    const result = await model.generateContentStream(message);
 
     for await (const chunk of result.stream) {
+      if (res.destroyed) return;
+
       const text = chunk.text();
       if (text) {
         res.write(`data: ${JSON.stringify({ text })}\n\n`);
       }
     }
 
-    res.write("data: [DONE]\n\n");
-    res.end();
-
+    if (!res.destroyed) {
+      res.write("data: [DONE]\n\n");
+      res.end();
+    }
   } catch (error) {
     console.error("AI Error:", error);
 
@@ -40,15 +54,20 @@ app.post("/api/chat", async (req, res) => {
       res.status(500).json({
         error: "AI सध्या व्यस्त आहे. पुन्हा प्रयत्न करा."
       });
-    } else {
-      res.write(`data: ${JSON.stringify({ error: "AI Error" })}\n\n`);
+    } else if (!res.destroyed) {
+      res.write(`data: ${JSON.stringify({
+        error: "AI सध्या व्यस्त आहे. पुन्हा प्रयत्न करा."
+      })}\n\n`);
       res.end();
     }
   }
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`PRANAY AI running on ${PORT}`));
+
+app.listen(PORT, () => {
+  console.log(`PRANAY AI running on ${PORT}`);
+});
 
 
 
