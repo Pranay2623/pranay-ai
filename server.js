@@ -12,37 +12,49 @@ app.use(express.static("public"));
 const ai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 app.post("/api/chat", async (req, res) => {
+  const startTime = Date.now();
+
   try {
     const model = ai.getGenerativeModel({
       model: "gemini-3.8-flash"
     });
 
     let result;
-    let lastError;
 
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         result = await model.generateContent(req.body.message);
         break;
       } catch (error) {
-        lastError = error;
-
         if (error.status !== 503 || attempt === 2) {
           throw error;
         }
 
         await new Promise(resolve =>
-          setTimeout(resolve, 2000 * Math.pow(2, attempt))
+          setTimeout(resolve, 1000 * Math.pow(2, attempt))
         );
       }
     }
 
+    console.log(
+      "AI Response Time:",
+      (Date.now() - startTime) / 1000,
+      "seconds"
+    );
+
     res.json({ reply: result.response.text() });
 
   } catch (error) {
-    console.error(error);
+    console.error("AI Error:", error);
+
+    console.log(
+      "Failed Request Time:",
+      (Date.now() - startTime) / 1000,
+      "seconds"
+    );
+
     res.status(500).json({
-      error: "AI सध्या व्यस्त आहे. थोड्या वेळाने पुन्हा प्रयत्न करा."
+      error: "AI सध्या व्यस्त आहे. पुन्हा प्रयत्न करा."
     });
   }
 });
