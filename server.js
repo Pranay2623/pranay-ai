@@ -14,7 +14,7 @@ const ai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 app.post("/api/chat", async (req, res) => {
   try {
     const model = ai.getGenerativeModel({
-      model: "gemini-3.8-flash"
+      model: "gemini-3.5-flash-lite"
     });
 
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -49,5 +49,6 @@ app.post("/api/chat", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`PRANAY AI running on ${PORT}`));
+
 
 
