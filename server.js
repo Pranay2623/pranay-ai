@@ -12,53 +12,42 @@ app.use(express.static("public"));
 const ai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 app.post("/api/chat", async (req, res) => {
-  const startTime = Date.now();
-
   try {
     const model = ai.getGenerativeModel({
       model: "gemini-3.8-flash"
     });
 
-    let result;
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
 
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        result = await model.generateContent(req.body.message);
-        break;
-      } catch (error) {
-        if (error.status !== 503 || attempt === 2) {
-          throw error;
-        }
+    const result = await model.generateContentStream(req.body.message);
 
-        await new Promise(resolve =>
-          setTimeout(resolve, 1000 * Math.pow(2, attempt))
-        );
+    for await (const chunk of result.stream) {
+      const text = chunk.text();
+      if (text) {
+        res.write(`data: ${JSON.stringify({ text })}\n\n`);
       }
     }
 
-    console.log(
-      "AI Response Time:",
-      (Date.now() - startTime) / 1000,
-      "seconds"
-    );
-
-    res.json({ reply: result.response.text() });
+    res.write("data: [DONE]\n\n");
+    res.end();
 
   } catch (error) {
     console.error("AI Error:", error);
 
-    console.log(
-      "Failed Request Time:",
-      (Date.now() - startTime) / 1000,
-      "seconds"
-    );
-
-    res.status(500).json({
-      error: "AI सध्या व्यस्त आहे. पुन्हा प्रयत्न करा."
-    });
+    if (!res.headersSent) {
+      res.status(500).json({
+        error: "AI सध्या व्यस्त आहे. पुन्हा प्रयत्न करा."
+      });
+    } else {
+      res.write(`data: ${JSON.stringify({ error: "AI Error" })}\n\n`);
+      res.end();
+    }
   }
 });
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`PRANAY AI running on ${PORT}`));
+
 
