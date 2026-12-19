@@ -5,228 +5,603 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PRANAY AI</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial}
-header{padding:18px;background:#17243a;text-align:center;font-size:24px;font-weight:bold}
-.layout{display:flex;height:calc(100vh - 65px)}
-.sidebar{width:250px;background:#17243a;padding:12px;overflow:auto}
-.sidebar button{width:100%;margin-bottom:10px}
-.chatlist button{background:#263750;text-align:left;overflow:hidden}
-.main{flex:1;display:flex;flex-direction:column;min-width:0}
-#chat{flex:1;overflow:auto;padding:15px}
-.msg{padding:12px;margin:10px 0;border-radius:12px;background:#263750;white-space:pre-wrap;overflow-wrap:anywhere}
-.user{background:#075eaa;text-align:right}
-footer{display:flex;padding:12px;gap:8px;background:#17243a}
-input{flex:1;padding:14px;border-radius:10px;border:0;min-width:0}
-button{padding:12px;background:#1685e5;color:white;border:0;border-radius:10px;cursor:pointer}
-button:disabled{opacity:.5}
-.delete{background:#9c3030}
-@media(max-width:600px){
-.sidebar{width:115px;padding:7px}
-.sidebar button{font-size:12px;padding:9px}
-header{font-size:20px}
+:root {
+  --bg:#10131c;
+  --panel:#191e2b;
+  --text:#f5f6fa;
+  --muted:#9ca3b5;
+  --accent:#7765ff;
+  --border:#303749;
+  --input:#202637;
+}
+body.light {
+  --bg:#f4f5fa;
+  --panel:#ffffff;
+  --text:#171923;
+  --muted:#687084;
+  --accent:#6554e8;
+  --border:#dfe2eb;
+  --input:#f0f1f7;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  height:100vh;
+  overflow:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+.app {display:flex;height:100vh}
+.sidebar {
+  width:270px;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  padding:18px;
+  display:flex;
+  flex-direction:column;
+}
+.logo {
+  font-size:23px;
+  font-weight:bold;
+  color:var(--accent);
+  margin-bottom:20px;
+}
+button {
+  border:0;
+  border-radius:10px;
+  padding:11px 14px;
+  cursor:pointer;
+  background:var(--accent);
+  color:white;
+  font-weight:bold;
+}
+button:hover {opacity:.85}
+.new-chat {width:100%;margin-bottom:15px}
+.search {
+  width:100%;
+  padding:11px;
+  border-radius:9px;
+  border:1px solid var(--border);
+  background:var(--input);
+  color:var(--text);
+  margin-bottom:15px;
+}
+.history-title {
+  color:var(--muted);
+  font-size:12px;
+  margin:8px 0;
+}
+.history {
+  overflow-y:auto;
+  flex:1;
+}
+.history-item {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:9px;
+  border-radius:9px;
+  cursor:pointer;
+  margin-bottom:5px;
+}
+.history-item:hover,.history-item.active {
+  background:var(--input);
+}
+.history-name {
+  flex:1;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  font-size:14px;
+}
+.small-btn {
+  padding:6px 8px;
+  font-size:12px;
+  background:transparent;
+  color:var(--muted);
+}
+.clear-btn {
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--muted);
+  width:100%;
+  margin-top:12px;
+}
+.main {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.topbar {
+  height:65px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 22px;
+  border-bottom:1px solid var(--border);
+}
+.top-title {font-size:18px;font-weight:bold}
+.top-actions {display:flex;gap:8px}
+.icon-btn {
+  background:var(--panel);
+  border:1px solid var(--border);
+  color:var(--text);
+}
+.menu-btn {display:none}
+.messages {
+  flex:1;
+  overflow-y:auto;
+  padding:25px 8%;
+}
+.welcome {
+  text-align:center;
+  margin:15vh auto 0;
+  max-width:500px;
+}
+.welcome h1 {font-size:34px;color:var(--accent)}
+.welcome p {color:var(--muted);line-height:1.6}
+.message {
+  max-width:850px;
+  margin:0 auto 22px;
+  padding:15px 18px;
+  border-radius:14px;
+  line-height:1.7;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.user {
+  background:var(--input);
+  margin-left:auto;
+}
+.ai {
+  background:var(--panel);
+  border:1px solid var(--border);
+  margin-right:auto;
+}
+.message-label {
+  font-size:12px;
+  color:var(--accent);
+  font-weight:bold;
+  margin-bottom:7px;
+}
+.copy-btn {
+  font-size:11px;
+  padding:5px 9px;
+  margin-top:8px;
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--muted);
+}
+.composer {
+  padding:15px 8% 20px;
+  border-top:1px solid var(--border);
+}
+.input-wrap {
+  max-width:850px;
+  margin:auto;
+  display:flex;
+  gap:10px;
+  background:var(--input);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:9px;
+}
+#prompt {
+  flex:1;
+  min-width:0;
+  resize:none;
+  max-height:150px;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:var(--text);
+  padding:9px;
+  font-size:16px;
+  font-family:inherit;
+}
+#send {align-self:flex-end}
+.footer {
+  text-align:center;
+  font-size:11px;
+  color:var(--muted);
+  margin-top:9px;
+}
+@media(max-width:700px) {
+  .sidebar {
+    position:fixed;
+    left:-290px;
+    top:0;
+    bottom:0;
+    z-index:5;
+    transition:.25s;
+    box-shadow:5px 0 25px #0003;
+  }
+  .sidebar.open {left:0}
+  .menu-btn {display:inline-block}
+  .messages {padding:18px 12px}
+  .composer {padding:12px}
+  .topbar {padding:0 12px}
 }
 </style>
 </head>
+
 <body>
+<div class="app">
 
-<header>PRANAY AI</header>
+<aside class="sidebar" id="sidebar">
+  <div class="logo">✦ PRANAY AI</div>
 
-<div class="layout">
-<aside class="sidebar">
-<button onclick="newChat()">+ New Chat</button>
-<h3>History</h3>
-<div id="history" class="chatlist"></div>
+  <button class="new-chat" onclick="newChat()">＋ New Chat</button>
+
+  <input class="search" id="search"
+    placeholder="Search chats..."
+    oninput="renderHistory()">
+
+  <div class="history-title">CHAT HISTORY</div>
+  <div class="history" id="history"></div>
+
+  <button class="clear-btn" onclick="clearHistory()">
+    Clear All History
+  </button>
 </aside>
 
 <main class="main">
-<div id="chat"></div>
-<footer>
-<input id="message" placeholder="तुमचा प्रश्न लिहा..."
-onkeydown="if(event.key==='Enter')send()">
-<button id="sendBtn" onclick="send()">Send</button>
-</footer>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="icon-btn menu-btn" onclick="toggleSidebar()">☰</button>
+      <div class="top-title">PRANAY AI</div>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" onclick="toggleTheme()">☼ Theme</button>
+    </div>
+  </header>
+
+  <section class="messages" id="messages"></section>
+
+  <div class="composer">
+    <div class="input-wrap">
+      <textarea id="prompt" rows="1"
+        placeholder="Ask PRANAY AI anything..."
+        onkeydown="handleKey(event)"></textarea>
+      <button id="send" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="footer">PRANAY AI • Powered by Gemini</div>
+  </div>
 </main>
 </div>
 
 <script>
-let chats=JSON.parse(localStorage.getItem("pranay_chats")||"[]");
-let currentId=null;
-let busy=false;
+const STORAGE_KEY = "pranay_chats";
+let chats = [];
+let currentId = null;
+let busy = false;
 
-function save(){
-localStorage.setItem("pranay_chats",JSON.stringify(chats));
-renderHistory();
+try {
+  chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  if (!Array.isArray(chats)) chats = [];
+} catch {
+  chats = [];
 }
 
-function newChat(){
-if(busy)return;
-currentId=Date.now().toString();
-chats.unshift({
-id:currentId,
-title:"New Chat",
-messages:[]
-});
-save();
-renderChat();
-document.getElementById("message").focus();
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
 }
 
-function renderHistory(){
-const history=document.getElementById("history");
-history.innerHTML="";
-
-chats.forEach(c=>{
-const row=document.createElement("div");
-row.style.display="flex";
-row.style.gap="4px";
-
-const open=document.createElement("button");
-open.textContent=c.title;
-open.style.flex="1";
-open.onclick=()=>openChat(c.id);
-
-const del=document.createElement("button");
-del.textContent="×";
-del.className="delete";
-del.onclick=()=>deleteChat(c.id);
-
-row.append(open,del);
-history.appendChild(row);
-});
+function makeId() {
+  return Date.now().toString() + Math.random().toString(16).slice(2);
 }
 
-function openChat(id){
-if(busy)return;
-currentId=id;
-renderChat();
+function currentChat() {
+  return chats.find(c => c.id === currentId);
 }
 
-function deleteChat(id){
-if(busy)return;
-chats=chats.filter(c=>c.id!==id);
-if(currentId===id)currentId=null;
-save();
-renderChat();
+function newChat() {
+  const chat = {
+    id: makeId(),
+    title: "New Chat",
+    messages: [],
+    updated: Date.now()
+  };
+
+  chats.unshift(chat);
+  currentId = chat.id;
+  save();
+  renderAll();
+  closeSidebar();
+  document.getElementById("prompt").focus();
 }
 
-function renderChat(){
-const chat=document.getElementById("chat");
-chat.innerHTML="";
-
-const selected=chats.find(c=>c.id===currentId);
-if(!selected){
-chat.innerHTML='<div class="msg">नमस्कार! मी PRANAY AI आहे. नवीन Chat सुरू करा!</div>';
-return;
+function openChat(id) {
+  currentId = id;
+  renderAll();
+  closeSidebar();
 }
 
-selected.messages.forEach(m=>{
-const div=document.createElement("div");
-div.className="msg "+(m.role==="user"?"user":"");
-div.textContent=m.text;
-chat.appendChild(div);
-});
-chat.scrollTop=chat.scrollHeight;
+function renameChat(id) {
+  const chat = chats.find(c => c.id === id);
+  if (!chat) return;
+
+  const name = prompt("नवीन Chat नाव टाका:", chat.title);
+  if (name && name.trim()) {
+    chat.title = name.trim().slice(0, 80);
+    save();
+    renderAll();
+  }
 }
 
-async function send(){
-if(busy)return;
+function deleteChat(id) {
+  if (!confirm("हा Chat Delete करायचा आहे का?")) return;
 
-const input=document.getElementById("message");
-const btn=document.getElementById("sendBtn");
-const q=input.value.trim();
-if(!q)return;
+  chats = chats.filter(c => c.id !== id);
 
-if(!currentId)newChat();
+  if (currentId === id) {
+    currentId = null;
+  }
 
-const selected=chats.find(c=>c.id===currentId);
-if(!selected)return;
-
-if(selected.messages.length===0){
-selected.title=q.slice(0,25);
+  save();
+  renderAll();
 }
 
-selected.messages.push({role:"user",text:q});
-save();
-renderChat();
+function clearHistory() {
+  if (!confirm("सर्व Chat History कायमची Delete करायची आहे का?")) return;
 
-const aiMsg=document.createElement("div");
-aiMsg.className="msg";
-aiMsg.textContent="PRANAY AI विचार करत आहे...";
-document.getElementById("chat").appendChild(aiMsg);
-
-input.value="";
-busy=true;
-btn.disabled=true;
-btn.textContent="Wait...";
-
-try{
-const r=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message:q})
-});
-
-if(!r.ok){
-const d=await r.json();
-throw new Error(d.error||"Server error");
+  chats = [];
+  currentId = null;
+  save();
+  renderAll();
 }
 
-const reader=r.body.getReader();
-const decoder=new TextDecoder();
-let buffer="",answer="",finished=false;
+function renderHistory() {
+  const area = document.getElementById("history");
+  const query = document.getElementById("search").value.toLowerCase();
 
-while(true){
-const {value,done}=await reader.read();
-if(done)break;
+  area.innerHTML = "";
 
-buffer+=decoder.decode(value,{stream:true});
-const lines=buffer.split("\n");
-buffer=lines.pop();
+  chats
+    .filter(c => c.title.toLowerCase().includes(query))
+    .forEach(chat => {
+      const item = document.createElement("div");
+      item.className = "history-item" +
+        (chat.id === currentId ? " active" : "");
 
-for(const line of lines){
-if(!line.startsWith("data: "))continue;
-const data=line.slice(6);
-if(data==="[DONE]"){finished=true;break;}
+      const name = document.createElement("div");
+      name.className = "history-name";
+      name.textContent = chat.title;
+      name.onclick = () => openChat(chat.id);
 
-try{
-const obj=JSON.parse(data);
-if(obj.error)throw new Error(obj.error);
-if(obj.text){
-answer+=obj.text;
-aiMsg.textContent=answer;
-document.getElementById("chat").scrollTop=
-document.getElementById("chat").scrollHeight;
-}
-}catch(e){
-if(e.message==="AI Error")throw e;
-}
-}
-if(finished)break;
-}
+      const rename = document.createElement("button");
+      rename.className = "small-btn";
+      rename.textContent = "✎";
+      rename.title = "Rename";
+      rename.onclick = e => {
+        e.stopPropagation();
+        renameChat(chat.id);
+      };
 
-if(!answer)throw new Error("उत्तर मिळाले नाही");
+      const del = document.createElement("button");
+      del.className = "small-btn";
+      del.textContent = "✕";
+      del.title = "Delete";
+      del.onclick = e => {
+        e.stopPropagation();
+        deleteChat(chat.id);
+      };
 
-selected.messages.push({role:"ai",text:answer});
-save();
-
-}catch(e){
-aiMsg.textContent="त्रुटी: "+e.message;
-}finally{
-busy=false;
-btn.disabled=false;
-btn.textContent="Send";
-document.getElementById("chat").scrollTop=
-document.getElementById("chat").scrollHeight;
-}
+      item.append(name, rename, del);
+      area.appendChild(item);
+    });
 }
 
-if(chats.length>0){
-currentId=chats[0].id;
+function renderMessages() {
+  const area = document.getElementById("messages");
+  area.innerHTML = "";
+
+  const chat = currentChat();
+
+  if (!chat || chat.messages.length === 0) {
+    const welcome = document.createElement("div");
+    welcome.className = "welcome";
+
+    const heading = document.createElement("h1");
+    heading.textContent = "नमस्कार! 👋";
+
+    const para = document.createElement("p");
+    para.textContent =
+      "मी PRANAY AI आहे. मला काहीही विचारा. " +
+      "तुमच्या प्रश्नांची उत्तरे देण्यासाठी मी तयार आहे.";
+
+    welcome.append(heading, para);
+    area.appendChild(welcome);
+    return;
+  }
+
+  chat.messages.forEach(msg => {
+    const box = document.createElement("div");
+    box.className = "message " + (msg.role === "user" ? "user" : "ai");
+
+    const label = document.createElement("div");
+    label.className = "message-label";
+    label.textContent = msg.role === "user" ? "YOU" : "PRANAY AI";
+
+    const content = document.createElement("div");
+    content.textContent = msg.text;
+
+    box.append(label, content);
+
+    if (msg.role === "ai" && msg.text) {
+      const copy = document.createElement("button");
+      copy.className = "copy-btn";
+      copy.textContent = "Copy Answer";
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(msg.text);
+          copy.textContent = "Copied!";
+          setTimeout(() => copy.textContent = "Copy Answer", 1500);
+        } catch {
+          alert("Copy करता आले नाही.");
+        }
+      };
+      box.appendChild(copy);
+    }
+
+    area.appendChild(box);
+  });
+
+  area.scrollTop = area.scrollHeight;
 }
-renderHistory();
-renderChat();
+
+function renderAll() {
+  renderHistory();
+  renderMessages();
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("light");
+  localStorage.setItem(
+    "pranay_theme",
+    document.body.classList.contains("light") ? "light" : "dark"
+  );
+}
+
+if (localStorage.getItem("pranay_theme") === "light") {
+  document.body.classList.add("light");
+}
+
+function toggleSidebar() {
+  document.getElementById("sidebar").classList.toggle("open");
+}
+
+function closeSidebar() {
+  document.getElementById("sidebar").classList.remove("open");
+}
+
+function handleKey(event) {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+}
+
+async function sendMessage() {
+  if (busy) return;
+
+  const input = document.getElementById("prompt");
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  if (!currentChat()) {
+    const chat = {
+      id: makeId(),
+      title: message.slice(0, 35),
+      messages: [],
+      updated: Date.now()
+    };
+    chats.unshift(chat);
+    currentId = chat.id;
+  }
+
+  const chat = currentChat();
+
+  chat.messages.push({ role: "user", text: message });
+
+  if (chat.title === "New Chat") {
+    chat.title = message.slice(0, 35);
+  }
+
+  chat.updated = Date.now();
+  input.value = "";
+
+  busy = true;
+  document.getElementById("send").disabled = true;
+
+  const reply = { role: "ai", text: "" };
+  chat.messages.push(reply);
+
+  save();
+  renderAll();
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message })
+    });
+
+    if (!response.ok) {
+      let errorText = "AI कडून उत्तर मिळाले नाही.";
+      try {
+        const data = await response.json();
+        errorText = data.error || errorText;
+      } catch {}
+      throw new Error(errorText);
+    }
+
+    if (!response.body) {
+      throw new Error("Streaming उपलब्ध नाही.");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      for (const line of lines) {
+        if (!line.startsWith("data: ")) continue;
+
+        const data = line.slice(6).trim();
+
+        if (data === "[DONE]") continue;
+
+        try {
+          const parsed = JSON.parse(data);
+
+          if (parsed.error) throw new Error(parsed.error);
+
+          if (parsed.text) {
+            reply.text += parsed.text;
+            renderMessages();
+          }
+        } catch (err) {
+          if (err.message && !err.message.includes("JSON")) {
+            throw err;
+          }
+        }
+      }
+    }
+
+    save();
+
+    if (!reply.text) {
+      reply.text = "उत्तर मिळाले नाही. पुन्हा प्रयत्न करा.";
+    }
+
+  } catch (error) {
+    reply.text = "माफ करा! " + error.message;
+    renderMessages();
+  } finally {
+    busy = false;
+    document.getElementById("send").disabled = false;
+    save();
+    renderAll();
+    input.focus();
+  }
+}
+
+renderAll();
 </script>
 </body>
 </html>
+
