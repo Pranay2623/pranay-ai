@@ -12,7 +12,7 @@ const ai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const model = ai.getGenerativeModel({ model: "gemini-2.0-flash" });
+   const model = ai.getGenerativeModel({ model: "gemini-3.8-flash" });
     const result = await model.generateContent(req.body.message);
     res.json({ reply: result.response.text() });
   } catch (error) {
