@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="mr">
 <head>
@@ -8,7 +9,7 @@
 body{margin:0;background:#101827;color:white;font-family:Arial}
 header{padding:20px;background:#17243a;text-align:center;font-size:25px;font-weight:bold}
 #chat{height:70vh;overflow:auto;padding:15px}
-.msg{padding:12px;margin:10px 0;border-radius:12px;background:#263750}
+.msg{padding:12px;margin:10px 0;border-radius:12px;background:#263750;white-space:pre-wrap}
 .user{background:#075eaa;text-align:right}
 footer{display:flex;padding:12px;gap:8px}
 input{flex:1;padding:14px;border-radius:10px;border:0}
@@ -16,32 +17,112 @@ button{padding:14px;background:#1685e5;color:white;border:0;border-radius:10px}
 </style>
 </head>
 <body>
+
 <header>PRANAY AI</header>
+
 <div id="chat">
 <div class="msg">नमस्कार! मी PRANAY AI आहे. मला काहीही विचारा!</div>
 </div>
+
 <footer>
 <input id="message" placeholder="तुमचा प्रश्न लिहा..." />
-<button onclick="send()">Send</button>
+<button id="sendBtn" onclick="send()">Send</button>
 </footer>
+
 <script>
 async function send(){
-let input=document.getElementById('message');
-let q=input.value.trim();
+const input=document.getElementById('message');
+const btn=document.getElementById('sendBtn');
+const chat=document.getElementById('chat');
+
+const q=input.value.trim();
 if(!q)return;
-let chat=document.getElementById('chat');
-chat.innerHTML+='<div class="msg user">'+q+'</div>';
+
+const userMsg=document.createElement('div');
+userMsg.className='msg user';
+userMsg.textContent=q;
+chat.appendChild(userMsg);
+
 input.value='';
-chat.scrollTop=chat.scrollHeight;
+btn.disabled=true;
+btn.textContent='Thinking...';
+
+const aiMsg=document.createElement('div');
+aiMsg.className='msg';
+aiMsg.textContent='PRANAY AI विचार करत आहे...';
+chat.appendChild(aiMsg);
+
 try{
-let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});
-let d=await r.json();
-chat.innerHTML+='<div class="msg">'+(d.reply||d.error||'उत्तर मिळाले नाही')+'</div>';
-}catch(e){
-chat.innerHTML+='<div class="msg">सर्व्हर अजून सुरू झालेला नाही. कृपया थोड्या वेळाने प्रयत्न करा.</div>';
+const r=await fetch('/api/chat',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({message:q})
+});
+
+if(!r.ok){
+const d=await r.json();
+throw new Error(d.error || 'Server error');
 }
+
+if(!r.body) throw new Error('Streaming उपलब्ध नाही');
+
+const reader=r.body.getReader();
+const decoder=new TextDecoder();
+let buffer='';
+let answer='';
+let started=false;
+let finished=false;
+
+while(true){
+const {value,done}=await reader.read();
+if(done)break;
+
+buffer+=decoder.decode(value,{stream:true});
+const lines=buffer.split('\n');
+buffer=lines.pop();
+
+for(const line of lines){
+if(!line.startsWith('data: '))continue;
+
+const data=line.slice(6);
+if(data==='[DONE]'){
+finished=true;
+break;
+}
+
+try{
+const obj=JSON.parse(data);
+if(obj.error)throw new Error(obj.error);
+
+if(obj.text){
+if(!started){
+answer='';
+started=true;
+}
+answer+=obj.text;
+aiMsg.textContent=answer;
 chat.scrollTop=chat.scrollHeight;
+}
+}catch(e){
+if(e.message==='AI Error')throw e;
+}
+}
+
+if(finished)break;
+}
+
+if(!answer)aiMsg.textContent='उत्तर मिळाले नाही. पुन्हा प्रयत्न करा.';
+
+}catch(e){
+aiMsg.textContent='त्रुटी: '+e.message;
+}finally{
+btn.disabled=false;
+btn.textContent='Send';
+chat.scrollTop=chat.scrollHeight;
+}
 }
 </script>
+
 </body>
 </html>
+
