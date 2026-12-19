@@ -8,223 +8,117 @@
 
 <style>
 :root {
-  --bg:#10131c;
-  --panel:#191e2b;
-  --text:#f5f6fa;
-  --muted:#9ca3b5;
-  --accent:#7765ff;
-  --border:#303749;
-  --input:#202637;
+ --bg:#10131c;--panel:#191e2b;--text:#f5f6fa;
+ --muted:#9ca3b5;--accent:#7765ff;--border:#303749;
+ --input:#202637;
 }
 body.light {
-  --bg:#f4f5fa;
-  --panel:#ffffff;
-  --text:#171923;
-  --muted:#687084;
-  --accent:#6554e8;
-  --border:#dfe2eb;
-  --input:#f0f1f7;
+ --bg:#f4f5fa;--panel:#fff;--text:#171923;
+ --muted:#687084;--accent:#6554e8;
+ --border:#dfe2eb;--input:#f0f1f7;
 }
-* {box-sizing:border-box}
-body {
-  margin:0;
-  height:100vh;
-  overflow:hidden;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
+*{box-sizing:border-box}
+body{
+ margin:0;height:100vh;overflow:hidden;background:var(--bg);
+ color:var(--text);font-family:Arial,sans-serif
 }
-.app {display:flex;height:100vh}
-.sidebar {
-  width:270px;
-  background:var(--panel);
-  border-right:1px solid var(--border);
-  padding:18px;
-  display:flex;
-  flex-direction:column;
+.app{display:flex;height:100vh}
+.sidebar{
+ width:270px;background:var(--panel);
+ border-right:1px solid var(--border);
+ padding:18px;display:flex;flex-direction:column
 }
-.logo {
-  font-size:23px;
-  font-weight:bold;
-  color:var(--accent);
-  margin-bottom:20px;
+.logo{font-size:23px;font-weight:bold;color:var(--accent);margin-bottom:20px}
+button{
+ border:0;border-radius:10px;padding:11px 14px;
+ cursor:pointer;background:var(--accent);color:white;font-weight:bold
 }
-button {
-  border:0;
-  border-radius:10px;
-  padding:11px 14px;
-  cursor:pointer;
-  background:var(--accent);
-  color:white;
-  font-weight:bold;
+button:hover{opacity:.85}
+button:disabled{opacity:.5;cursor:not-allowed}
+.new-chat{width:100%;margin-bottom:15px}
+.search,.language{
+ width:100%;padding:11px;border-radius:9px;
+ border:1px solid var(--border);background:var(--input);
+ color:var(--text);margin-bottom:12px
 }
-button:hover {opacity:.85}
-.new-chat {width:100%;margin-bottom:15px}
-.search {
-  width:100%;
-  padding:11px;
-  border-radius:9px;
-  border:1px solid var(--border);
-  background:var(--input);
-  color:var(--text);
-  margin-bottom:15px;
+.history-title{color:var(--muted);font-size:12px;margin:8px 0}
+.history{overflow-y:auto;flex:1}
+.history-item{
+ display:flex;align-items:center;gap:5px;
+ padding:9px;border-radius:9px;margin-bottom:5px
 }
-.history-title {
-  color:var(--muted);
-  font-size:12px;
-  margin:8px 0;
+.history-item:hover,.history-item.active{background:var(--input)}
+.history-name{
+ flex:1;overflow:hidden;white-space:nowrap;
+ text-overflow:ellipsis;font-size:14px;cursor:pointer
 }
-.history {
-  overflow-y:auto;
-  flex:1;
+.small-btn{padding:6px 8px;font-size:12px;background:transparent;color:var(--muted)}
+.clear-btn{
+ background:transparent;border:1px solid var(--border);
+ color:var(--muted);width:100%;margin-top:12px
 }
-.history-item {
-  display:flex;
-  align-items:center;
-  gap:5px;
-  padding:9px;
-  border-radius:9px;
-  cursor:pointer;
-  margin-bottom:5px;
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{
+ height:65px;display:flex;align-items:center;
+ justify-content:space-between;padding:0 22px;
+ border-bottom:1px solid var(--border)
 }
-.history-item:hover,.history-item.active {
-  background:var(--input);
+.top-title{font-size:18px;font-weight:bold}
+.top-actions{display:flex;gap:8px}
+.icon-btn{background:var(--panel);border:1px solid var(--border);color:var(--text)}
+.menu-btn{display:none}
+.messages{flex:1;overflow-y:auto;padding:25px 8%}
+.welcome{text-align:center;margin:15vh auto 0;max-width:500px}
+.welcome h1{font-size:34px;color:var(--accent)}
+.welcome p{color:var(--muted);line-height:1.6}
+.message{
+ max-width:850px;margin:0 auto 22px;padding:15px 18px;
+ border-radius:14px;line-height:1.7;white-space:pre-wrap;
+ overflow-wrap:anywhere
 }
-.history-name {
-  flex:1;
-  overflow:hidden;
-  white-space:nowrap;
-  text-overflow:ellipsis;
-  font-size:14px;
+.user{background:var(--input);margin-left:auto}
+.ai{background:var(--panel);border:1px solid var(--border);margin-right:auto}
+.message-label{font-size:12px;color:var(--accent);font-weight:bold;margin-bottom:7px}
+.copy-btn{
+ font-size:11px;padding:5px 9px;margin-top:8px;
+ background:transparent;border:1px solid var(--border);color:var(--muted)
 }
-.small-btn {
-  padding:6px 8px;
-  font-size:12px;
-  background:transparent;
-  color:var(--muted);
+.composer{padding:15px 8% 20px;border-top:1px solid var(--border)}
+.input-wrap{
+ max-width:850px;margin:auto;display:flex;gap:8px;
+ background:var(--input);border:1px solid var(--border);
+ border-radius:15px;padding:9px;align-items:flex-end
 }
-.clear-btn {
-  background:transparent;
-  border:1px solid var(--border);
-  color:var(--muted);
-  width:100%;
-  margin-top:12px;
+#prompt{
+ flex:1;min-width:0;resize:none;max-height:150px;
+ border:0;outline:0;background:transparent;color:var(--text);
+ padding:9px;font-size:16px;font-family:inherit
 }
-.main {
-  flex:1;
-  display:flex;
-  flex-direction:column;
-  min-width:0;
+#send{align-self:flex-end}
+.voice-btn{
+ background:var(--panel);color:var(--text);
+ border:1px solid var(--border);padding:10px
 }
-.topbar {
-  height:65px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:0 22px;
-  border-bottom:1px solid var(--border);
+.voice-btn.active{background:#d93655;color:white}
+.voice-tools{
+ max-width:850px;margin:10px auto 0;
+ display:flex;align-items:center;gap:9px;flex-wrap:wrap
 }
-.top-title {font-size:18px;font-weight:bold}
-.top-actions {display:flex;gap:8px}
-.icon-btn {
-  background:var(--panel);
-  border:1px solid var(--border);
-  color:var(--text);
+.voice-tools select{
+ padding:8px;border-radius:8px;
+ border:1px solid var(--border);
+ background:var(--input);color:var(--text)
 }
-.menu-btn {display:none}
-.messages {
-  flex:1;
-  overflow-y:auto;
-  padding:25px 8%;
-}
-.welcome {
-  text-align:center;
-  margin:15vh auto 0;
-  max-width:500px;
-}
-.welcome h1 {font-size:34px;color:var(--accent)}
-.welcome p {color:var(--muted);line-height:1.6}
-.message {
-  max-width:850px;
-  margin:0 auto 22px;
-  padding:15px 18px;
-  border-radius:14px;
-  line-height:1.7;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-}
-.user {
-  background:var(--input);
-  margin-left:auto;
-}
-.ai {
-  background:var(--panel);
-  border:1px solid var(--border);
-  margin-right:auto;
-}
-.message-label {
-  font-size:12px;
-  color:var(--accent);
-  font-weight:bold;
-  margin-bottom:7px;
-}
-.copy-btn {
-  font-size:11px;
-  padding:5px 9px;
-  margin-top:8px;
-  background:transparent;
-  border:1px solid var(--border);
-  color:var(--muted);
-}
-.composer {
-  padding:15px 8% 20px;
-  border-top:1px solid var(--border);
-}
-.input-wrap {
-  max-width:850px;
-  margin:auto;
-  display:flex;
-  gap:10px;
-  background:var(--input);
-  border:1px solid var(--border);
-  border-radius:15px;
-  padding:9px;
-}
-#prompt {
-  flex:1;
-  min-width:0;
-  resize:none;
-  max-height:150px;
-  border:0;
-  outline:0;
-  background:transparent;
-  color:var(--text);
-  padding:9px;
-  font-size:16px;
-  font-family:inherit;
-}
-#send {align-self:flex-end}
-.footer {
-  text-align:center;
-  font-size:11px;
-  color:var(--muted);
-  margin-top:9px;
-}
-@media(max-width:700px) {
-  .sidebar {
-    position:fixed;
-    left:-290px;
-    top:0;
-    bottom:0;
-    z-index:5;
-    transition:.25s;
-    box-shadow:5px 0 25px #0003;
-  }
-  .sidebar.open {left:0}
-  .menu-btn {display:inline-block}
-  .messages {padding:18px 12px}
-  .composer {padding:12px}
-  .topbar {padding:0 12px}
+.voice-status{font-size:12px;color:var(--muted)}
+.footer{text-align:center;font-size:11px;color:var(--muted);margin-top:9px}
+@media(max-width:700px){
+ .sidebar{position:fixed;left:-290px;top:0;bottom:0;z-index:5;transition:.25s;box-shadow:5px 0 25px #0003}
+ .sidebar.open{left:0}
+ .menu-btn{display:inline-block}
+ .messages{padding:18px 12px}
+ .composer{padding:12px}
+ .topbar{padding:0 12px}
+ .voice-tools{gap:6px}
 }
 </style>
 </head>
@@ -233,375 +127,321 @@ button:hover {opacity:.85}
 <div class="app">
 
 <aside class="sidebar" id="sidebar">
-  <div class="logo">✦ PRANAY AI</div>
-
-  <button class="new-chat" onclick="newChat()">＋ New Chat</button>
-
-  <input class="search" id="search"
-    placeholder="Search chats..."
-    oninput="renderHistory()">
-
-  <div class="history-title">CHAT HISTORY</div>
-  <div class="history" id="history"></div>
-
-  <button class="clear-btn" onclick="clearHistory()">
-    Clear All History
-  </button>
+ <div class="logo">✦ PRANAY AI</div>
+ <button class="new-chat" onclick="newChat()">＋ New Chat</button>
+ <input class="search" id="search" placeholder="Search chats..." oninput="renderHistory()">
+ <div class="history-title">CHAT HISTORY</div>
+ <div class="history" id="history"></div>
+ <button class="clear-btn" onclick="clearHistory()">Clear All History</button>
 </aside>
 
 <main class="main">
-  <header class="topbar">
-    <div style="display:flex;align-items:center;gap:12px">
-      <button class="icon-btn menu-btn" onclick="toggleSidebar()">☰</button>
-      <div class="top-title">PRANAY AI</div>
-    </div>
-
-    <div class="top-actions">
-      <button class="icon-btn" onclick="toggleTheme()">☼ Theme</button>
-    </div>
-  </header>
-
-  <section class="messages" id="messages"></section>
-
-  <div class="composer">
-    <div class="input-wrap">
-      <textarea id="prompt" rows="1"
-        placeholder="Ask PRANAY AI anything..."
-        onkeydown="handleKey(event)"></textarea>
-      <button id="send" onclick="sendMessage()">➤</button>
-    </div>
-    <div class="footer">PRANAY AI • Powered by Gemini</div>
+ <header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+   <button class="icon-btn menu-btn" onclick="toggleSidebar()">☰</button>
+   <div class="top-title">PRANAY AI</div>
   </div>
+  <div class="top-actions">
+   <button class="icon-btn" onclick="toggleTheme()">☼ Theme</button>
+  </div>
+ </header>
+
+ <section class="messages" id="messages"></section>
+
+ <div class="composer">
+  <div class="input-wrap">
+   <textarea id="prompt" rows="1" placeholder="Ask PRANAY AI anything..." onkeydown="handleKey(event)"></textarea>
+   <button class="voice-btn" id="mic" onclick="startVoice()" title="Voice Input">🎤</button>
+   <button id="send" onclick="sendMessage()">➤</button>
+  </div>
+
+  <div class="voice-tools">
+   <select id="language" onchange="stopVoice()">
+    <option value="mr-IN">मराठी</option>
+    <option value="hi-IN">हिंदी</option>
+    <option value="en-IN">English</option>
+   </select>
+   <button class="voice-btn" onclick="toggleSpeech()" id="speakBtn">🔊 Voice ON</button>
+   <button class="voice-btn" onclick="stopSpeech()">⏹ Stop Voice</button>
+   <span class="voice-status" id="voiceStatus">Voice Ready</span>
+  </div>
+  <div class="footer">PRANAY AI • Powered by Gemini</div>
+ </div>
 </main>
 </div>
 
 <script>
-const STORAGE_KEY = "pranay_chats";
-let chats = [];
-let currentId = null;
-let busy = false;
+const STORAGE_KEY="pranay_chats";
+let chats=[];
+let currentId=null;
+let busy=false;
+let speechOn=true;
+let recognition=null;
+let listening=false;
 
-try {
-  chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  if (!Array.isArray(chats)) chats = [];
-} catch {
-  chats = [];
+try{
+ chats=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+ if(!Array.isArray(chats))chats=[];
+}catch{chats=[]}
+
+function save(){
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));
 }
-
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+function makeId(){
+ return Date.now().toString()+Math.random().toString(16).slice(2);
 }
-
-function makeId() {
-  return Date.now().toString() + Math.random().toString(16).slice(2);
+function currentChat(){
+ return chats.find(c=>c.id===currentId);
 }
-
-function currentChat() {
-  return chats.find(c => c.id === currentId);
+function newChat(){
+ const chat={id:makeId(),title:"New Chat",messages:[],updated:Date.now()};
+ chats.unshift(chat);
+ currentId=chat.id;
+ save();renderAll();closeSidebar();
+ document.getElementById("prompt").focus();
 }
-
-function newChat() {
-  const chat = {
-    id: makeId(),
-    title: "New Chat",
-    messages: [],
-    updated: Date.now()
-  };
-
-  chats.unshift(chat);
-  currentId = chat.id;
-  save();
-  renderAll();
-  closeSidebar();
-  document.getElementById("prompt").focus();
+function openChat(id){
+ currentId=id;renderAll();closeSidebar();
 }
-
-function openChat(id) {
-  currentId = id;
-  renderAll();
-  closeSidebar();
+function renameChat(id){
+ const chat=chats.find(c=>c.id===id);
+ if(!chat)return;
+ const name=prompt("नवीन Chat नाव टाका:",chat.title);
+ if(name&&name.trim()){
+  chat.title=name.trim().slice(0,80);save();renderAll();
+ }
 }
-
-function renameChat(id) {
-  const chat = chats.find(c => c.id === id);
-  if (!chat) return;
-
-  const name = prompt("नवीन Chat नाव टाका:", chat.title);
-  if (name && name.trim()) {
-    chat.title = name.trim().slice(0, 80);
-    save();
-    renderAll();
+function deleteChat(id){
+ if(!confirm("हा Chat Delete करायचा आहे का?"))return;
+ chats=chats.filter(c=>c.id!==id);
+ if(currentId===id)currentId=null;
+ save();renderAll();
+}
+function clearHistory(){
+ if(!confirm("सर्व Chat History Delete करायची आहे का?"))return;
+ chats=[];currentId=null;save();renderAll();
+}
+function renderHistory(){
+ const area=document.getElementById("history");
+ const query=document.getElementById("search").value.toLowerCase();
+ area.innerHTML="";
+ chats.filter(c=>c.title.toLowerCase().includes(query)).forEach(chat=>{
+  const item=document.createElement("div");
+  item.className="history-item"+(chat.id===currentId?" active":"");
+  const name=document.createElement("div");
+  name.className="history-name";
+  name.textContent=chat.title;
+  name.onclick=()=>openChat(chat.id);
+  const rename=document.createElement("button");
+  rename.className="small-btn";rename.textContent="✎";
+  rename.onclick=e=>{e.stopPropagation();renameChat(chat.id)};
+  const del=document.createElement("button");
+  del.className="small-btn";del.textContent="✕";
+  del.onclick=e=>{e.stopPropagation();deleteChat(chat.id)};
+  item.append(name,rename,del);area.appendChild(item);
+ });
+}
+function renderMessages(){
+ const area=document.getElementById("messages");
+ area.innerHTML="";
+ const chat=currentChat();
+ if(!chat||chat.messages.length===0){
+  const welcome=document.createElement("div");
+  welcome.className="welcome";
+  const h=document.createElement("h1");h.textContent="नमस्कार! 👋";
+  const p=document.createElement("p");
+  p.textContent="मी PRANAY AI आहे. मला काहीही विचारा. बोलूनही प्रश्न विचारू शकता!";
+  welcome.append(h,p);area.appendChild(welcome);return;
+ }
+ chat.messages.forEach(msg=>{
+  const box=document.createElement("div");
+  box.className="message "+(msg.role==="user"?"user":"ai");
+  const label=document.createElement("div");
+  label.className="message-label";
+  label.textContent=msg.role==="user"?"YOU":"PRANAY AI";
+  const content=document.createElement("div");
+  content.textContent=msg.text;
+  box.append(label,content);
+  if(msg.role==="ai"&&msg.text){
+   const copy=document.createElement("button");
+   copy.className="copy-btn";copy.textContent="Copy Answer";
+   copy.onclick=async()=>{
+    try{
+     await navigator.clipboard.writeText(msg.text);
+     copy.textContent="Copied!";
+     setTimeout(()=>copy.textContent="Copy Answer",1500);
+    }catch{alert("Copy करता आले नाही.");}
+   };
+   box.appendChild(copy);
   }
+  area.appendChild(box);
+ });
+ area.scrollTop=area.scrollHeight;
+}
+function renderAll(){renderHistory();renderMessages()}
+function toggleTheme(){
+ document.body.classList.toggle("light");
+ localStorage.setItem("pranay_theme",document.body.classList.contains("light")?"light":"dark");
+}
+if(localStorage.getItem("pranay_theme")==="light"){
+ document.body.classList.add("light");
+}
+function toggleSidebar(){document.getElementById("sidebar").classList.toggle("open")}
+function closeSidebar(){document.getElementById("sidebar").classList.remove("open")}
+function handleKey(event){
+ if(event.key==="Enter"&&!event.shiftKey){
+  event.preventDefault();sendMessage();
+ }
 }
 
-function deleteChat(id) {
-  if (!confirm("हा Chat Delete करायचा आहे का?")) return;
+// VOICE INPUT
+function startVoice(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  alert("तुमच्या Browser मध्ये Voice Input उपलब्ध नाही. Chrome वापरून पाहा.");
+  return;
+ }
+ if(listening){
+  stopVoice();return;
+ }
+ recognition=new SpeechRecognition();
+ recognition.lang=document.getElementById("language").value;
+ recognition.continuous=false;
+ recognition.interimResults=true;
 
-  chats = chats.filter(c => c.id !== id);
-
-  if (currentId === id) {
-    currentId = null;
+ recognition.onstart=()=>{
+  listening=true;
+  document.getElementById("mic").classList.add("active");
+  document.getElementById("voiceStatus").textContent="ऐकत आहे...";
+ };
+ recognition.onresult=(event)=>{
+  let transcript="";
+  for(let i=event.resultIndex;i<event.results.length;i++){
+   transcript+=event.results[i][0].transcript;
   }
-
-  save();
-  renderAll();
+  document.getElementById("prompt").value=transcript;
+ };
+ recognition.onerror=(event)=>{
+  document.getElementById("voiceStatus").textContent="Voice Error: "+event.error;
+ };
+ recognition.onend=()=>{
+  listening=false;
+  document.getElementById("mic").classList.remove("active");
+  document.getElementById("voiceStatus").textContent="Voice Ready";
+ };
+ try{recognition.start()}catch(e){}
+}
+function stopVoice(){
+ if(recognition&&listening){
+  try{recognition.stop()}catch(e){}
+ }
 }
 
-function clearHistory() {
-  if (!confirm("सर्व Chat History कायमची Delete करायची आहे का?")) return;
-
-  chats = [];
-  currentId = null;
-  save();
-  renderAll();
+// VOICE REPLY
+function toggleSpeech(){
+ speechOn=!speechOn;
+ document.getElementById("speakBtn").textContent=speechOn?"🔊 Voice ON":"🔇 Voice OFF";
+ if(!speechOn)stopSpeech();
+}
+function stopSpeech(){
+ if("speechSynthesis" in window){
+  window.speechSynthesis.cancel();
+ }
+}
+function speakAnswer(text){
+ if(!speechOn||!("speechSynthesis" in window)||!text)return;
+ stopSpeech();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang=document.getElementById("language").value;
+ utterance.rate=1;
+ utterance.pitch=1;
+ window.speechSynthesis.speak(utterance);
 }
 
-function renderHistory() {
-  const area = document.getElementById("history");
-  const query = document.getElementById("search").value.toLowerCase();
+async function sendMessage(){
+ if(busy)return;
+ const input=document.getElementById("prompt");
+ const message=input.value.trim();
+ if(!message)return;
+ stopVoice();
 
-  area.innerHTML = "";
+ if(!currentChat()){
+  const chat={id:makeId(),title:message.slice(0,35),messages:[],updated:Date.now()};
+  chats.unshift(chat);currentId=chat.id;
+ }
+ const chat=currentChat();
+ chat.messages.push({role:"user",text:message});
+ if(chat.title==="New Chat")chat.title=message.slice(0,35);
+ chat.updated=Date.now();
+ input.value="";
+ busy=true;
+ document.getElementById("send").disabled=true;
 
-  chats
-    .filter(c => c.title.toLowerCase().includes(query))
-    .forEach(chat => {
-      const item = document.createElement("div");
-      item.className = "history-item" +
-        (chat.id === currentId ? " active" : "");
+ const reply={role:"ai",text:""};
+ chat.messages.push(reply);
+ save();renderAll();
 
-      const name = document.createElement("div");
-      name.className = "history-name";
-      name.textContent = chat.title;
-      name.onclick = () => openChat(chat.id);
-
-      const rename = document.createElement("button");
-      rename.className = "small-btn";
-      rename.textContent = "✎";
-      rename.title = "Rename";
-      rename.onclick = e => {
-        e.stopPropagation();
-        renameChat(chat.id);
-      };
-
-      const del = document.createElement("button");
-      del.className = "small-btn";
-      del.textContent = "✕";
-      del.title = "Delete";
-      del.onclick = e => {
-        e.stopPropagation();
-        deleteChat(chat.id);
-      };
-
-      item.append(name, rename, del);
-      area.appendChild(item);
-    });
-}
-
-function renderMessages() {
-  const area = document.getElementById("messages");
-  area.innerHTML = "";
-
-  const chat = currentChat();
-
-  if (!chat || chat.messages.length === 0) {
-    const welcome = document.createElement("div");
-    welcome.className = "welcome";
-
-    const heading = document.createElement("h1");
-    heading.textContent = "नमस्कार! 👋";
-
-    const para = document.createElement("p");
-    para.textContent =
-      "मी PRANAY AI आहे. मला काहीही विचारा. " +
-      "तुमच्या प्रश्नांची उत्तरे देण्यासाठी मी तयार आहे.";
-
-    welcome.append(heading, para);
-    area.appendChild(welcome);
-    return;
-  }
-
-  chat.messages.forEach(msg => {
-    const box = document.createElement("div");
-    box.className = "message " + (msg.role === "user" ? "user" : "ai");
-
-    const label = document.createElement("div");
-    label.className = "message-label";
-    label.textContent = msg.role === "user" ? "YOU" : "PRANAY AI";
-
-    const content = document.createElement("div");
-    content.textContent = msg.text;
-
-    box.append(label, content);
-
-    if (msg.role === "ai" && msg.text) {
-      const copy = document.createElement("button");
-      copy.className = "copy-btn";
-      copy.textContent = "Copy Answer";
-      copy.onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(msg.text);
-          copy.textContent = "Copied!";
-          setTimeout(() => copy.textContent = "Copy Answer", 1500);
-        } catch {
-          alert("Copy करता आले नाही.");
-        }
-      };
-      box.appendChild(copy);
-    }
-
-    area.appendChild(box);
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message})
   });
-
-  area.scrollTop = area.scrollHeight;
-}
-
-function renderAll() {
-  renderHistory();
-  renderMessages();
-}
-
-function toggleTheme() {
-  document.body.classList.toggle("light");
-  localStorage.setItem(
-    "pranay_theme",
-    document.body.classList.contains("light") ? "light" : "dark"
-  );
-}
-
-if (localStorage.getItem("pranay_theme") === "light") {
-  document.body.classList.add("light");
-}
-
-function toggleSidebar() {
-  document.getElementById("sidebar").classList.toggle("open");
-}
-
-function closeSidebar() {
-  document.getElementById("sidebar").classList.remove("open");
-}
-
-function handleKey(event) {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    sendMessage();
+  if(!response.ok){
+   let errorText="AI कडून उत्तर मिळाले नाही.";
+   try{
+    const data=await response.json();
+    errorText=data.error||errorText;
+   }catch{}
+   throw new Error(errorText);
   }
-}
+  if(!response.body)throw new Error("Streaming उपलब्ध नाही.");
 
-async function sendMessage() {
-  if (busy) return;
+  const reader=response.body.getReader();
+  const decoder=new TextDecoder();
+  let buffer="";
+  let finished=false;
 
-  const input = document.getElementById("prompt");
-  const message = input.value.trim();
+  while(!finished){
+   const result=await reader.read();
+   if(result.done)break;
+   buffer+=decoder.decode(result.value,{stream:true});
+   const lines=buffer.split("\n");
+   buffer=lines.pop()||"";
 
-  if (!message) return;
-
-  if (!currentChat()) {
-    const chat = {
-      id: makeId(),
-      title: message.slice(0, 35),
-      messages: [],
-      updated: Date.now()
-    };
-    chats.unshift(chat);
-    currentId = chat.id;
+   for(const line of lines){
+    if(!line.startsWith("data: "))continue;
+    const data=line.slice(6).trim();
+    if(data==="[DONE]"){finished=true;break}
+    try{
+     const parsed=JSON.parse(data);
+     if(parsed.error)throw new Error(parsed.error);
+     if(parsed.text){
+      reply.text+=parsed.text;
+      renderMessages();
+     }
+    }catch(error){
+     if(error.message&&!error.message.includes("JSON")){
+      throw error;
+     }
+    }
+   }
   }
-
-  const chat = currentChat();
-
-  chat.messages.push({ role: "user", text: message });
-
-  if (chat.title === "New Chat") {
-    chat.title = message.slice(0, 35);
-  }
-
-  chat.updated = Date.now();
-  input.value = "";
-
-  busy = true;
-  document.getElementById("send").disabled = true;
-
-  const reply = { role: "ai", text: "" };
-  chat.messages.push(reply);
-
+  if(!reply.text)throw new Error("उत्तर मिळाले नाही. पुन्हा प्रयत्न करा.");
   save();
-  renderAll();
+  speakAnswer(reply.text);
 
-  try {
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message })
-    });
-
-    if (!response.ok) {
-      let errorText = "AI कडून उत्तर मिळाले नाही.";
-      try {
-        const data = await response.json();
-        errorText = data.error || errorText;
-      } catch {}
-      throw new Error(errorText);
-    }
-
-    if (!response.body) {
-      throw new Error("Streaming उपलब्ध नाही.");
-    }
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-
-      for (const line of lines) {
-        if (!line.startsWith("data: ")) continue;
-
-        const data = line.slice(6).trim();
-
-        if (data === "[DONE]") continue;
-
-        try {
-          const parsed = JSON.parse(data);
-
-          if (parsed.error) throw new Error(parsed.error);
-
-          if (parsed.text) {
-            reply.text += parsed.text;
-            renderMessages();
-          }
-        } catch (err) {
-          if (err.message && !err.message.includes("JSON")) {
-            throw err;
-          }
-        }
-      }
-    }
-
-    save();
-
-    if (!reply.text) {
-      reply.text = "उत्तर मिळाले नाही. पुन्हा प्रयत्न करा.";
-    }
-
-  } catch (error) {
-    reply.text = "माफ करा! " + error.message;
-    renderMessages();
-  } finally {
-    busy = false;
-    document.getElementById("send").disabled = false;
-    save();
-    renderAll();
-    input.focus();
-  }
+ }catch(error){
+  reply.text="माफ करा! "+error.message;
+  renderMessages();
+ }finally{
+  busy=false;
+  document.getElementById("send").disabled=false;
+  save();renderAll();input.focus();
+ }
 }
 
 renderAll();
 </script>
 </body>
 </html>
-
