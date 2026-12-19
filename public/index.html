@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRANAY AI</title>
+<style>
+body{margin:0;background:#101827;color:white;font-family:Arial}
+header{padding:20px;background:#17243a;text-align:center;font-size:25px;font-weight:bold}
+#chat{height:70vh;overflow:auto;padding:15px}
+.msg{padding:12px;margin:10px 0;border-radius:12px;background:#263750}
+.user{background:#075eaa;text-align:right}
+footer{display:flex;padding:12px;gap:8px}
+input{flex:1;padding:14px;border-radius:10px;border:0}
+button{padding:14px;background:#1685e5;color:white;border:0;border-radius:10px}
+</style>
+</head>
+<body>
+<header>PRANAY AI</header>
+<div id="chat">
+<div class="msg">नमस्कार! मी PRANAY AI आहे. मला काहीही विचारा!</div>
+</div>
+<footer>
+<input id="message" placeholder="तुमचा प्रश्न लिहा..." />
+<button onclick="send()">Send</button>
+</footer>
+<script>
+async function send(){
+let input=document.getElementById('message');
+let q=input.value.trim();
+if(!q)return;
+let chat=document.getElementById('chat');
+chat.innerHTML+='<div class="msg user">'+q+'</div>';
+input.value='';
+chat.scrollTop=chat.scrollHeight;
+try{
+let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});
+let d=await r.json();
+chat.innerHTML+='<div class="msg">'+(d.reply||d.error||'उत्तर मिळाले नाही')+'</div>';
+}catch(e){
+chat.innerHTML+='<div class="msg">सर्व्हर अजून सुरू झालेला नाही. कृपया थोड्या वेळाने प्रयत्न करा.</div>';
+}
+chat.scrollTop=chat.scrollHeight;
+}
+</script>
+</body>
+</html>
