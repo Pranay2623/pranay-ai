@@ -6,123 +6,227 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PRANAY AI</title>
 <style>
+*{box-sizing:border-box}
 body{margin:0;background:#101827;color:white;font-family:Arial}
-header{padding:20px;background:#17243a;text-align:center;font-size:25px;font-weight:bold}
-#chat{height:70vh;overflow:auto;padding:15px}
-.msg{padding:12px;margin:10px 0;border-radius:12px;background:#263750;white-space:pre-wrap}
+header{padding:18px;background:#17243a;text-align:center;font-size:24px;font-weight:bold}
+.layout{display:flex;height:calc(100vh - 65px)}
+.sidebar{width:250px;background:#17243a;padding:12px;overflow:auto}
+.sidebar button{width:100%;margin-bottom:10px}
+.chatlist button{background:#263750;text-align:left;overflow:hidden}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+#chat{flex:1;overflow:auto;padding:15px}
+.msg{padding:12px;margin:10px 0;border-radius:12px;background:#263750;white-space:pre-wrap;overflow-wrap:anywhere}
 .user{background:#075eaa;text-align:right}
-footer{display:flex;padding:12px;gap:8px}
-input{flex:1;padding:14px;border-radius:10px;border:0}
-button{padding:14px;background:#1685e5;color:white;border:0;border-radius:10px}
+footer{display:flex;padding:12px;gap:8px;background:#17243a}
+input{flex:1;padding:14px;border-radius:10px;border:0;min-width:0}
+button{padding:12px;background:#1685e5;color:white;border:0;border-radius:10px;cursor:pointer}
+button:disabled{opacity:.5}
+.delete{background:#9c3030}
+@media(max-width:600px){
+.sidebar{width:115px;padding:7px}
+.sidebar button{font-size:12px;padding:9px}
+header{font-size:20px}
+}
 </style>
 </head>
 <body>
 
 <header>PRANAY AI</header>
 
-<div id="chat">
-<div class="msg">नमस्कार! मी PRANAY AI आहे. मला काहीही विचारा!</div>
-</div>
+<div class="layout">
+<aside class="sidebar">
+<button onclick="newChat()">+ New Chat</button>
+<h3>History</h3>
+<div id="history" class="chatlist"></div>
+</aside>
 
+<main class="main">
+<div id="chat"></div>
 <footer>
-<input id="message" placeholder="तुमचा प्रश्न लिहा..." />
+<input id="message" placeholder="तुमचा प्रश्न लिहा..."
+onkeydown="if(event.key==='Enter')send()">
 <button id="sendBtn" onclick="send()">Send</button>
 </footer>
+</main>
+</div>
 
 <script>
-async function send(){
-const input=document.getElementById('message');
-const btn=document.getElementById('sendBtn');
-const chat=document.getElementById('chat');
+let chats=JSON.parse(localStorage.getItem("pranay_chats")||"[]");
+let currentId=null;
+let busy=false;
 
+function save(){
+localStorage.setItem("pranay_chats",JSON.stringify(chats));
+renderHistory();
+}
+
+function newChat(){
+if(busy)return;
+currentId=Date.now().toString();
+chats.unshift({
+id:currentId,
+title:"New Chat",
+messages:[]
+});
+save();
+renderChat();
+document.getElementById("message").focus();
+}
+
+function renderHistory(){
+const history=document.getElementById("history");
+history.innerHTML="";
+
+chats.forEach(c=>{
+const row=document.createElement("div");
+row.style.display="flex";
+row.style.gap="4px";
+
+const open=document.createElement("button");
+open.textContent=c.title;
+open.style.flex="1";
+open.onclick=()=>openChat(c.id);
+
+const del=document.createElement("button");
+del.textContent="×";
+del.className="delete";
+del.onclick=()=>deleteChat(c.id);
+
+row.append(open,del);
+history.appendChild(row);
+});
+}
+
+function openChat(id){
+if(busy)return;
+currentId=id;
+renderChat();
+}
+
+function deleteChat(id){
+if(busy)return;
+chats=chats.filter(c=>c.id!==id);
+if(currentId===id)currentId=null;
+save();
+renderChat();
+}
+
+function renderChat(){
+const chat=document.getElementById("chat");
+chat.innerHTML="";
+
+const selected=chats.find(c=>c.id===currentId);
+if(!selected){
+chat.innerHTML='<div class="msg">नमस्कार! मी PRANAY AI आहे. नवीन Chat सुरू करा!</div>';
+return;
+}
+
+selected.messages.forEach(m=>{
+const div=document.createElement("div");
+div.className="msg "+(m.role==="user"?"user":"");
+div.textContent=m.text;
+chat.appendChild(div);
+});
+chat.scrollTop=chat.scrollHeight;
+}
+
+async function send(){
+if(busy)return;
+
+const input=document.getElementById("message");
+const btn=document.getElementById("sendBtn");
 const q=input.value.trim();
 if(!q)return;
 
-const userMsg=document.createElement('div');
-userMsg.className='msg user';
-userMsg.textContent=q;
-chat.appendChild(userMsg);
+if(!currentId)newChat();
 
-input.value='';
+const selected=chats.find(c=>c.id===currentId);
+if(!selected)return;
+
+if(selected.messages.length===0){
+selected.title=q.slice(0,25);
+}
+
+selected.messages.push({role:"user",text:q});
+save();
+renderChat();
+
+const aiMsg=document.createElement("div");
+aiMsg.className="msg";
+aiMsg.textContent="PRANAY AI विचार करत आहे...";
+document.getElementById("chat").appendChild(aiMsg);
+
+input.value="";
+busy=true;
 btn.disabled=true;
-btn.textContent='Thinking...';
-
-const aiMsg=document.createElement('div');
-aiMsg.className='msg';
-aiMsg.textContent='PRANAY AI विचार करत आहे...';
-chat.appendChild(aiMsg);
+btn.textContent="Wait...";
 
 try{
-const r=await fetch('/api/chat',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
+const r=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
 body:JSON.stringify({message:q})
 });
 
 if(!r.ok){
 const d=await r.json();
-throw new Error(d.error || 'Server error');
+throw new Error(d.error||"Server error");
 }
-
-if(!r.body) throw new Error('Streaming उपलब्ध नाही');
 
 const reader=r.body.getReader();
 const decoder=new TextDecoder();
-let buffer='';
-let answer='';
-let started=false;
-let finished=false;
+let buffer="",answer="",finished=false;
 
 while(true){
 const {value,done}=await reader.read();
 if(done)break;
 
 buffer+=decoder.decode(value,{stream:true});
-const lines=buffer.split('\n');
+const lines=buffer.split("\n");
 buffer=lines.pop();
 
 for(const line of lines){
-if(!line.startsWith('data: '))continue;
-
+if(!line.startsWith("data: "))continue;
 const data=line.slice(6);
-if(data==='[DONE]'){
-finished=true;
-break;
-}
+if(data==="[DONE]"){finished=true;break;}
 
 try{
 const obj=JSON.parse(data);
 if(obj.error)throw new Error(obj.error);
-
 if(obj.text){
-if(!started){
-answer='';
-started=true;
-}
 answer+=obj.text;
 aiMsg.textContent=answer;
-chat.scrollTop=chat.scrollHeight;
+document.getElementById("chat").scrollTop=
+document.getElementById("chat").scrollHeight;
 }
 }catch(e){
-if(e.message==='AI Error')throw e;
+if(e.message==="AI Error")throw e;
 }
 }
-
 if(finished)break;
 }
 
-if(!answer)aiMsg.textContent='उत्तर मिळाले नाही. पुन्हा प्रयत्न करा.';
+if(!answer)throw new Error("उत्तर मिळाले नाही");
+
+selected.messages.push({role:"ai",text:answer});
+save();
 
 }catch(e){
-aiMsg.textContent='त्रुटी: '+e.message;
+aiMsg.textContent="त्रुटी: "+e.message;
 }finally{
+busy=false;
 btn.disabled=false;
-btn.textContent='Send';
-chat.scrollTop=chat.scrollHeight;
+btn.textContent="Send";
+document.getElementById("chat").scrollTop=
+document.getElementById("chat").scrollHeight;
 }
 }
-</script>
 
+if(chats.length>0){
+currentId=chats[0].id;
+}
+renderHistory();
+renderChat();
+</script>
 </body>
 </html>
-
