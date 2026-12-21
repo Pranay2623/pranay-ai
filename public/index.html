@@ -53,10 +53,7 @@ opacity:.5;
 cursor:wait;
 }
 
-.app{
-display:flex;
-height:100vh;
-}
+.app{display:flex;height:100vh}
 
 .sidebar{
 width:260px;
@@ -74,10 +71,7 @@ color:var(--accent);
 margin-bottom:20px;
 }
 
-.new{
-width:100%;
-margin-bottom:12px;
-}
+.new{width:100%;margin-bottom:12px}
 
 .search,.language{
 width:100%;
@@ -95,10 +89,7 @@ color:var(--muted);
 margin:8px 0;
 }
 
-.history{
-overflow:auto;
-flex:1;
-}
+.history{overflow:auto;flex:1}
 
 .history-item{
 display:flex;
@@ -152,10 +143,7 @@ padding:0 20px;
 border-bottom:1px solid var(--border);
 }
 
-.top-actions{
-display:flex;
-gap:8px;
-}
+.top-actions{display:flex;gap:8px}
 
 .secondary{
 background:var(--panel);
@@ -163,9 +151,7 @@ color:var(--text);
 border:1px solid var(--border);
 }
 
-.menu{
-display:none;
-}
+.menu{display:none}
 
 .tabs{
 display:flex;
@@ -194,9 +180,7 @@ min-height:0;
 flex-direction:column;
 }
 
-.page.active{
-display:flex;
-}
+.page.active{display:flex}
 
 .messages{
 flex:1;
@@ -320,13 +304,8 @@ padding:25px 8%;
 text-align:center;
 }
 
-.image-area h1{
-color:var(--accent);
-}
-
-.image-area p{
-color:var(--muted);
-}
+.image-area h1{color:var(--accent)}
+.image-area p{color:var(--muted)}
 
 .image-form{
 max-width:750px;
@@ -344,12 +323,10 @@ border-radius:12px;
 padding:14px;
 }
 
-.image-form button{
-margin-top:12px;
-}
+.image-form button{margin-top:12px}
 
 .result{
-max-width:750px;
+max-width:850px;
 margin:25px auto;
 }
 
@@ -358,16 +335,18 @@ width:100%;
 height:auto;
 border-radius:14px;
 border:1px solid var(--border);
+cursor:zoom-in;
 }
 
 .download{
 display:inline-block;
-margin-top:12px;
+margin:12px 5px 0;
 text-decoration:none;
 background:var(--accent);
 color:white;
 padding:12px 18px;
 border-radius:10px;
+font-weight:bold;
 }
 
 .file-input{
@@ -393,6 +372,50 @@ padding:18px;
 margin-top:20px;
 }
 
+/* FULL SCREEN IMAGE */
+.image-modal{
+display:none;
+position:fixed;
+z-index:1000;
+inset:0;
+background:rgba(0,0,0,.96);
+align-items:center;
+justify-content:center;
+padding:60px 12px 85px;
+}
+
+.image-modal.open{display:flex}
+
+.image-modal img{
+max-width:100%;
+max-height:100%;
+object-fit:contain;
+border-radius:10px;
+}
+
+.modal-close{
+position:absolute;
+top:12px;
+right:15px;
+background:#333;
+font-size:22px;
+padding:10px 16px;
+}
+
+.modal-download{
+position:absolute;
+bottom:18px;
+left:50%;
+transform:translateX(-50%);
+background:var(--accent);
+color:white;
+text-decoration:none;
+padding:13px 22px;
+border-radius:10px;
+font-weight:bold;
+white-space:nowrap;
+}
+
 @media(max-width:700px){
 .sidebar{
 position:fixed;
@@ -403,7 +426,6 @@ left:-280px;
 transition:.25s;
 box-shadow:5px 0 25px #0003;
 }
-
 .sidebar.open{left:0}
 .menu{display:inline-block}
 .messages{padding:16px 12px}
@@ -411,6 +433,7 @@ box-shadow:5px 0 25px #0003;
 .topbar{padding:0 12px}
 .tabs{padding:10px}
 .image-area{padding:18px 12px}
+.image-form{margin:18px auto}
 }
 </style>
 </head>
@@ -461,11 +484,9 @@ onclick="showPage('pdf')">📄 PDF Reader</button>
 
 <!-- CHAT PAGE -->
 <section class="page active" id="chatPage">
-
 <div class="messages" id="messages"></div>
 
 <div class="composer">
-
 <div class="input-wrap">
 
 <textarea id="prompt" rows="1"
@@ -488,7 +509,6 @@ onchange="stopVoice()">
 <option value="mr-IN">मराठी</option>
 <option value="hi-IN">हिंदी</option>
 <option value="en-IN">English</option>
-
 </select>
 
 <button class="voice" id="speakBtn"
@@ -497,19 +517,16 @@ onclick="toggleSpeech()">🔊 Voice ON</button>
 <button class="voice" onclick="stopSpeech()">⏹ Stop Voice</button>
 
 <span class="status" id="voiceStatus">Voice Ready</span>
-
 </div>
 
 <div class="footer" style="text-align:center;margin-top:9px">
 Powered by Gemini
 </div>
-
 </div>
 </section>
 
 <!-- IMAGE PAGE -->
 <section class="page" id="imagePage">
-
 <div class="image-area">
 
 <h1>🎨 Create Image</h1>
@@ -534,23 +551,19 @@ placeholder="Describe the image you want to create..."></textarea>
 
 <!-- PDF PAGE -->
 <section class="page" id="pdfPage">
-
 <div class="image-area">
 
 <h1>📄 PRANAY AI PDF Reader</h1>
-
 <p>PDF अपलोड करा आणि त्यावर प्रश्न विचारा.</p>
 
 <div class="image-form">
 
-<input
-type="file"
+<input type="file"
 id="pdfFile"
 class="file-input"
 accept="application/pdf">
 
-<textarea
-id="pdfQuestion"
+<textarea id="pdfQuestion"
 placeholder="उदा. या PDF चा सारांश मराठीत सांग."></textarea>
 
 <button id="pdfBtn" onclick="askPDF()">
@@ -558,7 +571,6 @@ placeholder="उदा. या PDF चा सारांश मराठीत 
 </button>
 
 <p class="status" id="pdfStatus"></p>
-
 <div class="pdf-answer" id="pdfAnswer"></div>
 
 </div>
@@ -566,6 +578,25 @@ placeholder="उदा. या PDF चा सारांश मराठीत 
 </section>
 
 </main>
+</div>
+
+<!-- FULL SCREEN IMAGE PREVIEW -->
+<div class="image-modal" id="imageModal"
+onclick="closeImagePreview()">
+
+<button class="modal-close"
+onclick="closeImagePreview()">✕</button>
+
+<img id="modalImage" alt="Full screen image">
+
+<a id="modalDownload"
+class="modal-download"
+href="#"
+download="pranay-ai-image.jpg"
+onclick="event.stopPropagation()">
+⬇ Download Image
+</a>
+
 </div>
 
 <script>
@@ -577,6 +608,7 @@ let busy = false;
 let speechOn = true;
 let recognition = null;
 let listening = false;
+let generatedImage = null;
 
 try {
   chats = JSON.parse(localStorage.getItem(KEY) || "[]");
@@ -895,6 +927,7 @@ async function generateImage() {
   btn.disabled = true;
   status.textContent = "⏳ Image तयार होत आहे...";
   result.innerHTML = "";
+  generatedImage = null;
 
   try {
     const response = await fetch("/api/image", {
@@ -911,17 +944,28 @@ async function generateImage() {
       throw new Error(data.error || "Image तयार झाली नाही.");
     }
 
+    if (!data.image) {
+      throw new Error("Image मिळाली नाही.");
+    }
+
+    generatedImage = data.image;
+
     const img = document.createElement("img");
-    img.src = data.image;
+    img.src = generatedImage;
     img.alt = "Generated by PRANAY AI";
+    img.loading = "eager";
+    img.onclick = () => openImagePreview(generatedImage);
+
+    const previewText = document.createElement("p");
+    previewText.textContent = "मोठी पाहण्यासाठी Image वर क्लिक करा.";
 
     const link = document.createElement("a");
     link.className = "download";
     link.textContent = "⬇ Download Image";
-    link.href = data.image;
-    link.download = "pranay-ai-image.png";
+    link.href = generatedImage;
+    link.download = "pranay-ai-image.jpg";
 
-    result.append(img, link);
+    result.append(img, previewText, link);
 
     status.textContent = "✅ Image तयार झाली!";
 
@@ -933,10 +977,32 @@ async function generateImage() {
   }
 }
 
+// FULL SCREEN PREVIEW
+function openImagePreview(src) {
+  const modal = document.getElementById("imageModal");
+  const img = document.getElementById("modalImage");
+  const download = document.getElementById("modalDownload");
+
+  img.src = src;
+  download.href = src;
+  download.download = "pranay-ai-image.jpg";
+
+  modal.classList.add("open");
+}
+
+function closeImagePreview() {
+  document.getElementById("imageModal").classList.remove("open");
+}
+
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape") {
+    closeImagePreview();
+  }
+});
+
 // PDF READER
 async function askPDF() {
   const file = document.getElementById("pdfFile").files[0];
-
   const question = document.getElementById("pdfQuestion").value.trim();
 
   const status = document.getElementById("pdfStatus");
