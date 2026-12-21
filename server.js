@@ -1,287 +1,391 @@
 
 const express = require("express");
 const dotenv = require("dotenv");
+const pdfParse = require("pdf-parse");
 
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: "25mb" }));
-app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 app.use(express.static("public"));
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
-const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
+const PORT = process.env.PORT || 3000;
+
+const GEMINI_KEY = process.env.GEMINI_API_KEY;
+const GROQ_KEY = process.env.GROQ_API_KEY;
+const CF_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
+const CF_ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID;
 
 const GEMINI_MODEL =
   process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
+const GROQ_MODEL =
+  "openai/gpt-oss-120b";
+
+// ------------------------------
+// GEMINI CHAT
+// ------------------------------
+
+async function geminiChat(message) {
+  if (!GEMINI_KEY) throw new Error("Gemini API key missing");
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{ text: message }]
+        }]
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || "Gemini API failed"
+    );
+  }
+
+  const answer = data.candidates?.[0]?.content?.parts
+    ?.map(part => part.text || "")
+    .join("")
+    .trim();
+
+  if (!answer) throw new Error("Gemini returned empty answer");
+
+  return answer;
+}
+
+// ------------------------------
+// GROQ BACKUP CHAT
+// ------------------------------
+
+async function groqChat(message) {
+  if (!GROQ_KEY) throw new Error("Groq API key missing");
+
+  const response = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${GROQ_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are PRANAY AI, a helpful multilingual assistant. Reply in the language used by the user. Be accurate, clear and helpful."
+          },
+          {
+            role: "user",
+            content: message
+          }
+        ],
+        temperature: 0.7,
+        max_tokens: 4096
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || "Groq API failed"
+    );
+  }
+
+  const answer = data.choices?.[0]?.message?.content;
+
+  if (!answer) throw new Error("Groq returned empty answer");
+
+  return answer;
+}
+
+// ------------------------------
+// PDF GEMINI
+// ------------------------------
+
+async function geminiPDF(base64, question) {
+  if (!GEMINI_KEY) throw new Error("Gemini API key missing");
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            {
+              inline_data: {
+                mime_type: "application/pdf",
+                data: base64
+              }
+            },
+            {
+              text: question
+            }
+          ]
+        }]
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || "Gemini PDF failed"
+    );
+  }
+
+  const answer = data.candidates?.[0]?.content?.parts
+    ?.map(part => part.text || "")
+    .join("")
+    .trim();
+
+  if (!answer) throw new Error("Gemini PDF returned empty answer");
+
+  return answer;
+}
+
+// ------------------------------
+// GROQ BACKUP PDF
+// ------------------------------
+
+async function groqPDF(base64, question) {
+  if (!GROQ_KEY) throw new Error("Groq API key missing");
+
+  const buffer = Buffer.from(base64, "base64");
+  const parsed = await pdfParse(buffer);
+  const pdfText = parsed.text?.trim();
+
+  if (!pdfText) {
+    throw new Error(
+      "PDF madhun text extract zala nahi. Scanned PDF sathi OCR avashyak aahe."
+    );
+  }
+
+  const limitedText = pdfText.slice(0, 60000);
+
+  return await groqChat(
+    "खालील PDF मधील माहिती वाचा आणि वापरकर्त्याच्या प्रश्नाचे उत्तर फक्त त्या माहितीच्या आधारे द्या.\n\n" +
+    "PDF CONTENT:\n" + limitedText +
+    "\n\nUSER QUESTION:\n" + question
+  );
+}
+
+// ------------------------------
 // HEALTH CHECK
+// ------------------------------
+
 app.get("/api/health", (req, res) => {
   res.json({
     status: "PRANAY AI is running",
-    chat: "Gemini",
-    image: "Cloudflare FLUX"
+    chatBackup: Boolean(GROQ_KEY),
+    imageService: Boolean(CF_TOKEN && CF_ACCOUNT)
   });
 });
 
-// GEMINI CHAT
+// ------------------------------
+// CHAT ROUTE
+// ------------------------------
+
 app.post("/api/chat", async (req, res) => {
   try {
-    if (!GEMINI_API_KEY) {
-      return res.status(500).json({
-        error: "GEMINI_API_KEY Render मध्ये सेट केलेली नाही."
-      });
-    }
+    const { message } = req.body;
 
-    const message =
-      req.body.message ||
-      req.body.prompt ||
-      req.body.question ||
-      req.body.text;
-
-    if (!message || !String(message).trim()) {
+    if (!message || !message.trim()) {
       return res.status(400).json({
-        error: "कृपया प्रश्न लिहा."
+        error: "Message required"
       });
     }
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text: String(message)
-                }
-              ]
-            }
-          ],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 4096
-          }
-        })
+    let answer;
+    let provider;
+
+    try {
+      answer = await geminiChat(message);
+      provider = "Gemini";
+    } catch (geminiError) {
+      console.log("Gemini failed:", geminiError.message);
+      console.log("Trying Groq backup...");
+
+      try {
+        answer = await groqChat(message);
+        provider = "Groq Backup";
+      } catch (groqError) {
+        console.error("Groq failed:", groqError.message);
+
+        return res.status(503).json({
+          error:
+            "दोन्ही AI सेवा सध्या उपलब्ध नाहीत. थोड्या वेळाने पुन्हा प्रयत्न करा."
+        });
       }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error("Gemini Chat Error:", data);
-
-      return res.status(response.status).json({
-        error:
-          data.error?.message ||
-          "Gemini कडून उत्तर मिळाले नाही."
-      });
     }
 
-    const reply =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("") || "उत्तर मिळाले नाही.";
+    console.log("Chat answered by:", provider);
 
     res.json({
-      reply,
-      answer: reply
+      text: answer
     });
 
   } catch (error) {
-    console.error("Chat Error:", error);
+    console.error("CHAT ERROR:", error);
 
     res.status(500).json({
-      error: "Chat मध्ये त्रुटी आली."
+      error: "उत्तर मिळवताना त्रुटी आली."
     });
   }
 });
 
-// CLOUDFLARE FLUX IMAGE GENERATION
+// ------------------------------
+// IMAGE GENERATION - CLOUDFLARE
+// ------------------------------
+
 app.post("/api/image", async (req, res) => {
   try {
-    if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ACCOUNT_ID) {
-      return res.status(500).json({
-        error: "Cloudflare Token किंवा Account ID Render मध्ये सेट केलेला नाही."
-      });
-    }
+    const { prompt } = req.body;
 
-    const prompt =
-      req.body.prompt ||
-      req.body.message ||
-      req.body.text;
-
-    if (!prompt || !String(prompt).trim()) {
+    if (!prompt || !prompt.trim()) {
       return res.status(400).json({
-        error: "Image साठी Prompt लिहा."
+        error: "Image prompt required"
       });
     }
 
-    const cloudflareURL =
-      `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell`;
+    if (!CF_TOKEN || !CF_ACCOUNT) {
+      return res.status(500).json({
+        error: "Cloudflare configuration missing"
+      });
+    }
 
-    const response = await fetch(cloudflareURL, {
+    const url =
+      `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/ai/run/@cf/black-forest-labs/flux-1-schnell`;
+
+    const response = await fetch(url, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${CLOUDFLARE_API_TOKEN}`,
+        "Authorization": `Bearer ${CF_TOKEN}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        prompt: String(prompt),
+        prompt: prompt,
         steps: 8
       })
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-
-      console.error("Cloudflare Image Error:", errorText);
-
-      return res.status(response.status).json({
-        error: "Cloudflare Image Generation अयशस्वी झाले.",
-        details: errorText
-      });
-    }
-
     const contentType =
       response.headers.get("content-type") || "";
 
-    let imageData;
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("CLOUDFLARE ERROR:", errorText);
 
-    // Cloudflare ने थेट image bytes दिल्यास
-    if (contentType.startsWith("image/")) {
-      const buffer = Buffer.from(await response.arrayBuffer());
-
-      imageData =
-        `data:${contentType};base64,${buffer.toString("base64")}`;
-    } else {
-      // Cloudflare ने JSON मध्ये image दिल्यास
-      const data = await response.json();
-
-      const base64Image = data.result?.image;
-
-      if (!base64Image) {
-        console.error("Invalid Cloudflare Response:", data);
-
-        return res.status(500).json({
-          error: "Cloudflare कडून Image मिळाली नाही."
-        });
-      }
-
-      imageData = base64Image.startsWith("data:")
-        ? base64Image
-        : `data:image/png;base64,${base64Image}`;
+      return res.status(502).json({
+        error: "Image generation failed. Please try again."
+      });
     }
 
-    res.json({
-      success: true,
-      image: imageData,
-      message: "Image successfully generated."
-    });
+    if (contentType.includes("image/")) {
+      const imageBuffer = Buffer.from(
+        await response.arrayBuffer()
+      );
+
+      return res.json({
+        image:
+          `data:${contentType};base64,${imageBuffer.toString("base64")}`
+      });
+    }
+
+    const data = await response.json();
+
+    if (data.result?.image) {
+      return res.json({
+        image: `data:image/png;base64,${data.result.image}`
+      });
+    }
+
+    throw new Error("Image not found in Cloudflare response");
 
   } catch (error) {
-    console.error("Image Error:", error);
+    console.error("IMAGE ERROR:", error);
 
     res.status(500).json({
-      error: "Image तयार करताना त्रुटी आली."
+      error: "Image तयार करता आली नाही. पुन्हा प्रयत्न करा."
     });
   }
 });
 
+// ------------------------------
 // PDF READER
+// ------------------------------
+
 app.post("/api/pdf", async (req, res) => {
   try {
-    if (!GEMINI_API_KEY) {
-      return res.status(500).json({
-        error: "GEMINI_API_KEY Render मध्ये सेट केलेली नाही."
-      });
-    }
-
     const { pdf, question } = req.body;
 
-    if (!pdf || !question || !String(question).trim()) {
+    if (!pdf || !question?.trim()) {
       return res.status(400).json({
         error: "PDF आणि प्रश्न आवश्यक आहेत."
       });
     }
 
-    const base64 = String(pdf).replace(
+    const base64 = pdf.replace(
       /^data:application\/pdf;base64,/,
       ""
     );
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  inline_data: {
-                    mime_type: "application/pdf",
-                    data: base64
-                  }
-                },
-                {
-                  text: String(question)
-                }
-              ]
-            }
-          ],
-          generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 4096
-          }
-        })
+    let answer;
+    let provider;
+
+    try {
+      answer = await geminiPDF(base64, question);
+      provider = "Gemini";
+    } catch (geminiError) {
+      console.log("Gemini PDF failed:", geminiError.message);
+      console.log("Trying Groq PDF backup...");
+
+      try {
+        answer = await groqPDF(base64, question);
+        provider = "Groq Backup";
+      } catch (groqError) {
+        console.error("Groq PDF failed:", groqError.message);
+
+        return res.status(503).json({
+          error:
+            "PDF वाचता आला नाही. PDF मध्ये selectable text आहे का ते तपासा."
+        });
       }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error("PDF Gemini Error:", data);
-
-      return res.status(response.status).json({
-        error:
-          data.error?.message ||
-          "PDF वाचता आला नाही."
-      });
     }
 
-    const answer =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("") || "PDF मधून उत्तर मिळाले नाही.";
+    console.log("PDF answered by:", provider);
 
     res.json({
-      answer,
-      reply: answer
+      text: answer
     });
 
   } catch (error) {
-    console.error("PDF Error:", error);
+    console.error("PDF ERROR:", error);
 
     res.status(500).json({
-      error: "PDF वाचताना त्रुटी आली."
+      error: "PDF प्रक्रिया करताना त्रुटी आली."
     });
   }
 });
 
-// SERVER START
-app.listen(PORT, () => {
+// ------------------------------
+// START SERVER
+// ------------------------------
+
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`PRANAY AI running on port ${PORT}`);
 });
