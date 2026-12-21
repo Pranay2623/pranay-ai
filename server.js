@@ -5,82 +5,70 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const app = express();
-app.use(express.json({ limit: "20mb" }));
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json({ limit: "25mb" }));
+app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 app.use(express.static("public"));
 
-const API_KEY = process.env.GEMINI_API_KEY;
-const IMAGE_MODEL = "gemini-3.1-flash-lite-image";
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
+const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
 
+const GEMINI_MODEL =
+  process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+// HEALTH CHECK
 app.get("/api/health", (req, res) => {
-  res.json({ status: "PRANAY AI is running" });
+  res.json({
+    status: "PRANAY AI is running",
+    chat: "Gemini",
+    image: "Cloudflare FLUX"
+  });
 });
 
-// TEXT CHAT
+// GEMINI CHAT
 app.post("/api/chat", async (req, res) => {
   try {
-    const message = req.body.message;
-
-    if (!message || !message.trim()) {
-      return res.status(400).json({ error: "Message रिकामा आहे." });
-    }
-
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: message }] }]
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return res.status(response.status).json({
-        error: data.error?.message || "Gemini Chat Error"
+    if (!GEMINI_API_KEY) {
+      return res.status(500).json({
+        error: "GEMINI_API_KEY Render मध्ये सेट केलेली नाही."
       });
     }
 
-    const answer = data.candidates?.[0]?.content?.parts
-      ?.map(p => p.text || "")
-      .join("") || "उत्तर मिळाले नाही.";
+    const message =
+      req.body.message ||
+      req.body.prompt ||
+      req.body.question ||
+      req.body.text;
 
-    res.json({ text: answer });
-
-  } catch (error) {
-    console.error("Chat Error:", error);
-    res.status(500).json({ error: "Chat सेवा सध्या उपलब्ध नाही." });
-  }
-});
-
-// IMAGE GENERATION
-app.post("/api/image", async (req, res) => {
-  try {
-    const prompt = req.body.prompt;
-
-    if (!prompt || !prompt.trim()) {
-      return res.status(400).json({ error: "Image prompt लिहा." });
-    }
-
-    if (prompt.length > 2000) {
+    if (!message || !String(message).trim()) {
       return res.status(400).json({
-        error: "Prompt 2000 अक्षरांपेक्षा कमी ठेवा."
+        error: "कृपया प्रश्न लिहा."
       });
     }
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent?key=${API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify({
-          contents: [{
-            parts: [{ text: prompt }]
-          }],
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  text: String(message)
+                }
+              ]
+            }
+          ],
           generationConfig: {
-            responseModalities: ["TEXT", "IMAGE"]
+            temperature: 0.7,
+            maxOutputTokens: 4096
           }
         })
       }
@@ -89,90 +77,174 @@ app.post("/api/image", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Image API Error:", data);
+      console.error("Gemini Chat Error:", data);
+
       return res.status(response.status).json({
-        error: data.error?.message || "Image Generation Error"
+        error:
+          data.error?.message ||
+          "Gemini कडून उत्तर मिळाले नाही."
       });
     }
 
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    const imagePart = parts.find(p => p.inlineData?.data);
+    const reply =
+      data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("") || "उत्तर मिळाले नाही.";
 
-    if (!imagePart) {
+    res.json({
+      reply,
+      answer: reply
+    });
+
+  } catch (error) {
+    console.error("Chat Error:", error);
+
+    res.status(500).json({
+      error: "Chat मध्ये त्रुटी आली."
+    });
+  }
+});
+
+// CLOUDFLARE FLUX IMAGE GENERATION
+app.post("/api/image", async (req, res) => {
+  try {
+    if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ACCOUNT_ID) {
       return res.status(500).json({
-        error: "Image तयार झाली नाही. दुसरा Prompt वापरा."
+        error: "Cloudflare Token किंवा Account ID Render मध्ये सेट केलेला नाही."
       });
+    }
+
+    const prompt =
+      req.body.prompt ||
+      req.body.message ||
+      req.body.text;
+
+    if (!prompt || !String(prompt).trim()) {
+      return res.status(400).json({
+        error: "Image साठी Prompt लिहा."
+      });
+    }
+
+    const cloudflareURL =
+      `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell`;
+
+    const response = await fetch(cloudflareURL, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${CLOUDFLARE_API_TOKEN}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prompt: String(prompt),
+        steps: 8
+      })
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+
+      console.error("Cloudflare Image Error:", errorText);
+
+      return res.status(response.status).json({
+        error: "Cloudflare Image Generation अयशस्वी झाले.",
+        details: errorText
+      });
+    }
+
+    const contentType =
+      response.headers.get("content-type") || "";
+
+    let imageData;
+
+    // Cloudflare ने थेट image bytes दिल्यास
+    if (contentType.startsWith("image/")) {
+      const buffer = Buffer.from(await response.arrayBuffer());
+
+      imageData =
+        `data:${contentType};base64,${buffer.toString("base64")}`;
+    } else {
+      // Cloudflare ने JSON मध्ये image दिल्यास
+      const data = await response.json();
+
+      const base64Image = data.result?.image;
+
+      if (!base64Image) {
+        console.error("Invalid Cloudflare Response:", data);
+
+        return res.status(500).json({
+          error: "Cloudflare कडून Image मिळाली नाही."
+        });
+      }
+
+      imageData = base64Image.startsWith("data:")
+        ? base64Image
+        : `data:image/png;base64,${base64Image}`;
     }
 
     res.json({
-      image: `data:${imagePart.inlineData.mimeType || "image/png"};base64,${imagePart.inlineData.data}`
+      success: true,
+      image: imageData,
+      message: "Image successfully generated."
     });
 
   } catch (error) {
     console.error("Image Error:", error);
+
     res.status(500).json({
-      error: "Image सेवा सध्या उपलब्ध नाही."
+      error: "Image तयार करताना त्रुटी आली."
     });
   }
 });
 
-// AI IMAGE EDITING
-app.post("/api/edit-image", async (req, res) => {
+// PDF READER
+app.post("/api/pdf", async (req, res) => {
   try {
-    const { image, prompt } = req.body;
-
-    if (!image || !prompt?.trim()) {
-      return res.status(400).json({
-        error: "फोटो आणि बदलाची सूचना आवश्यक आहे."
+    if (!GEMINI_API_KEY) {
+      return res.status(500).json({
+        error: "GEMINI_API_KEY Render मध्ये सेट केलेली नाही."
       });
     }
 
-    if (prompt.length > 3000) {
+    const { pdf, question } = req.body;
+
+    if (!pdf || !question || !String(question).trim()) {
       return res.status(400).json({
-        error: "सूचना 3000 अक्षरांपेक्षा कमी ठेवा."
+        error: "PDF आणि प्रश्न आवश्यक आहेत."
       });
     }
 
-    const match = image.match(
-      /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i
+    const base64 = String(pdf).replace(
+      /^data:application\/pdf;base64,/,
+      ""
     );
 
-    if (!match) {
-      return res.status(400).json({
-        error: "JPG, PNG किंवा WEBP फोटो अपलोड करा."
-      });
-    }
-
-    const mimeType = match[1].toLowerCase().replace("jpg", "jpeg");
-    const base64Data = match[2];
-
-    if (base64Data.length > 14 * 1024 * 1024) {
-      return res.status(413).json({
-        error: "फोटो खूप मोठा आहे. छोटा फोटो अपलोड करा."
-      });
-    }
-
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent?key=${API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify({
-          contents: [{
-            parts: [
-              {
-                inlineData: {
-                  mimeType,
-                  data: base64Data
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  inline_data: {
+                    mime_type: "application/pdf",
+                    data: base64
+                  }
+                },
+                {
+                  text: String(question)
                 }
-              },
-              {
-                text: `Edit the uploaded image according to this instruction: ${prompt}. Preserve the original person's identity, face, pose and all details not requested to change. Make the requested changes naturally and return the edited image.`
-              }
-            ]
-          }],
+              ]
+            }
+          ],
           generationConfig: {
-            responseModalities: ["TEXT", "IMAGE"]
+            temperature: 0.4,
+            maxOutputTokens: 4096
           }
         })
       }
@@ -181,40 +253,35 @@ app.post("/api/edit-image", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Image Edit API Error:", data);
+      console.error("PDF Gemini Error:", data);
+
       return res.status(response.status).json({
-        error: data.error?.message || "Image Editing Error"
+        error:
+          data.error?.message ||
+          "PDF वाचता आला नाही."
       });
     }
 
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    const imagePart = parts.find(
-      p => p.inlineData?.data || p.inline_data?.data
-    );
-
-    if (!imagePart) {
-      return res.status(502).json({
-        error: "AI कडून edited फोटो मिळाला नाही. पुन्हा प्रयत्न करा."
-      });
-    }
-
-    const output = imagePart.inlineData || imagePart.inline_data;
+    const answer =
+      data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("") || "PDF मधून उत्तर मिळाले नाही.";
 
     res.json({
-      success: true,
-      image: `data:${output.mimeType || output.mime_type || "image/png"};base64,${output.data}`
+      answer,
+      reply: answer
     });
 
   } catch (error) {
-    console.error("Image Editing Error:", error);
+    console.error("PDF Error:", error);
+
     res.status(500).json({
-      error: "फोटो बदलताना अडचण आली. पुन्हा प्रयत्न करा."
+      error: "PDF वाचताना त्रुटी आली."
     });
   }
 });
 
-const PORT = process.env.PORT || 3000;
-
+// SERVER START
 app.listen(PORT, () => {
-  console.log(`PRANAY AI running on ${PORT}`);
+  console.log(`PRANAY AI running on port ${PORT}`);
 });
