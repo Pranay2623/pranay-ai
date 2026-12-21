@@ -5,18 +5,19 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const app = express();
+
 app.use(express.json({ limit: "10mb" }));
 app.use(express.static("public"));
 
 const API_KEY = process.env.GEMINI_API_KEY;
 const MODEL = "gemini-3.5-flash-lite";
 
-// Health check
+// HEALTH CHECK
 app.get("/api/health", (req, res) => {
   res.json({ status: "PRANAY AI is running" });
 });
 
-// Chat
+// CHAT
 app.post("/api/chat", async (req, res) => {
   try {
     const message = req.body.message;
@@ -26,7 +27,7 @@ app.post("/api/chat", async (req, res) => {
     }
 
     if (!API_KEY) {
-      return res.status(500).json({ error: "API Key सेट केलेली नाही." });
+      return res.status(500).json({ error: "Gemini API Key सेट केलेली नाही." });
     }
 
     const response = await fetch(
@@ -54,70 +55,74 @@ app.post("/api/chat", async (req, res) => {
       .join("") || "उत्तर मिळाले नाही.";
 
     res.json({ text: answer });
+
   } catch (error) {
     console.error("Chat Error:", error);
     res.status(500).json({ error: "Chat सेवा उपलब्ध नाही." });
   }
 });
 
-// Image generation
+// FREE IMAGE GENERATION - POLLINATIONS CLASSIC
 app.post("/api/image", async (req, res) => {
   try {
     const prompt = req.body.prompt;
 
     if (!prompt || !prompt.trim()) {
-      return res.status(400).json({ error: "Image prompt लिहा." });
-    }
-
-    if (!API_KEY) {
-      return res.status(500).json({ error: "API Key सेट केलेली नाही." });
-    }
-
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseModalities: ["IMAGE"]
-          }
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error("Image API Error:", data);
-      return res.status(response.status).json({
-        error: data.error?.message || "Image Generation Error"
+      return res.status(400).json({
+        error: "Image prompt लिहा."
       });
     }
 
-    const imagePart = data.candidates?.[0]?.content?.parts
-      ?.find(p => p.inlineData?.data);
-
-    if (!imagePart) {
-      return res.status(500).json({ error: "Image तयार झाली नाही." });
+    if (prompt.length > 1500) {
+      return res.status(400).json({
+        error: "Prompt खूप मोठा आहे. कृपया छोटा Prompt लिहा."
+      });
     }
 
+    const imageUrl =
+      "https://image.pollinations.ai/prompt/" +
+      encodeURIComponent(prompt) +
+      "?width=768&height=768";
+
+    const response = await fetch(imageUrl);
+
+    if (!response.ok) {
+      console.error("Pollinations Error:", response.status);
+
+      return res.status(502).json({
+        error: "Image तयार झाली नाही. थोड्या वेळाने पुन्हा प्रयत्न करा."
+      });
+    }
+
+    const contentType = response.headers.get("content-type") || "";
+
+    if (!contentType.startsWith("image/")) {
+      return res.status(502).json({
+        error: "Image सेवा सध्या उपलब्ध नाही."
+      });
+    }
+
+    const imageBuffer = Buffer.from(await response.arrayBuffer());
+
     res.json({
-      image: `data:${imagePart.inlineData.mimeType || "image/png"};base64,${imagePart.inlineData.data}`
+      image: `data:${contentType};base64,${imageBuffer.toString("base64")}`
     });
+
   } catch (error) {
     console.error("Image Error:", error);
-    res.status(500).json({ error: "Image सेवा उपलब्ध नाही." });
+
+    res.status(500).json({
+      error: "Image तयार करताना समस्या आली. पुन्हा प्रयत्न करा."
+    });
   }
 });
 
-// PDF Reader
+// PDF READER
 app.post("/api/pdf", async (req, res) => {
   try {
     const { pdf, question } = req.body;
 
-    if (!pdf || !question?.trim()) {
+    if (!pdf || !question || !question.trim()) {
       return res.status(400).json({
         error: "PDF आणि प्रश्न आवश्यक आहेत."
       });
@@ -125,7 +130,7 @@ app.post("/api/pdf", async (req, res) => {
 
     if (!API_KEY) {
       return res.status(500).json({
-        error: "API Key सेट केलेली नाही."
+        error: "Gemini API Key सेट केलेली नाही."
       });
     }
 
@@ -181,15 +186,17 @@ app.post("/api/pdf", async (req, res) => {
       .join("") || "PDF मधून उत्तर मिळाले नाही.";
 
     res.json({ text: answer });
+
   } catch (error) {
     console.error("PDF Error:", error);
+
     res.status(500).json({
       error: "PDF वाचताना समस्या आली."
     });
   }
 });
 
-// Start server
+// SERVER START
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
