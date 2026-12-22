@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="mr">
 <head>
@@ -64,7 +63,6 @@ height:65px;display:flex;align-items:center;
 justify-content:space-between;padding:0 20px;
 border-bottom:1px solid var(--border)
 }
-.top-actions{display:flex;gap:8px}
 .secondary{
 background:var(--panel);color:var(--text);
 border:1px solid var(--border)
@@ -148,6 +146,38 @@ padding:20px;flex-direction:column
 position:absolute;right:20px;top:20px;
 background:#333;font-size:20px
 }
+
+/* PLUS UPLOAD */
+.upload-holder{position:relative}
+.plus-button{
+width:44px;height:44px;border-radius:50%;
+font-size:25px;padding:0;background:var(--panel);
+color:var(--text);border:1px solid var(--border)
+}
+.upload-menu{
+display:none;position:absolute;bottom:55px;left:0;
+background:var(--panel);border:1px solid var(--border);
+padding:9px;border-radius:12px;z-index:30;width:175px;
+box-shadow:0 5px 20px #0005
+}
+.upload-menu.show{display:block}
+.upload-menu button{
+width:100%;margin:3px 0;text-align:left
+}
+.attachment-preview{
+display:none;max-width:850px;margin:0 auto 8px;
+padding:9px 12px;background:var(--panel);
+border:1px solid var(--border);border-radius:10px;
+align-items:center;justify-content:space-between;gap:10px
+}
+.attachment-preview.show{display:flex}
+.attachment-name{
+font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.remove-file{
+background:transparent;color:#ff7777;padding:5px 9px;font-size:18px
+}
+
 @media(max-width:700px){
 .sidebar{
 position:fixed;z-index:5;top:0;bottom:0;left:-280px;
@@ -194,11 +224,32 @@ transition:.25s;box-shadow:5px 0 25px #0003
 
 <section class="page active" id="chatPage">
 <div class="messages" id="messages"></div>
+
 <div class="composer">
+
+<div class="attachment-preview" id="attachmentPreview">
+<span class="attachment-name" id="attachmentName"></span>
+<button class="remove-file" onclick="removeAttachment()">✕</button>
+</div>
+
 <div class="input-wrap">
+
+<div class="upload-holder">
+<button class="plus-button" type="button" onclick="toggleUploadMenu()">＋</button>
+
+<div class="upload-menu" id="uploadMenu">
+<button class="secondary" type="button" onclick="chooseUpload('pdfUpload')">📄 PDF Upload</button>
+<button class="secondary" type="button" onclick="chooseUpload('photoUpload')">🖼️ Photo Upload</button>
+</div>
+
+<input type="file" id="pdfUpload" accept="application/pdf" hidden onchange="selectAttachment(this)">
+<input type="file" id="photoUpload" accept="image/jpeg,image/png,image/webp" hidden onchange="selectAttachment(this)">
+</div>
+
 <textarea id="prompt" rows="1"
 placeholder="Ask PRANAY AI anything..."
 onkeydown="handleKey(event)"></textarea>
+
 <button class="voice" id="mic" onclick="startVoice()">🎤</button>
 <button id="send" onclick="sendMessage()">➤</button>
 </div>
@@ -213,7 +264,8 @@ onkeydown="handleKey(event)"></textarea>
 <button class="voice" onclick="stopSpeech()">⏹ Stop Voice</button>
 <span class="status" id="voiceStatus">Voice Ready</span>
 </div>
-<div class="footer" style="text-align:center;margin-top:9px">Powered by Gemini</div>
+
+<div class="footer" style="text-align:center;margin-top:9px">Powered by PRANAY AI</div>
 </div>
 </section>
 
@@ -222,8 +274,7 @@ onkeydown="handleKey(event)"></textarea>
 <h1>🎨 Create Image</h1>
 <p>तुमच्या कल्पनेचे सुंदर चित्र तयार करा.</p>
 <div class="image-form">
-<textarea id="imagePrompt"
-placeholder="Describe the image you want to create..."></textarea>
+<textarea id="imagePrompt" placeholder="Describe the image you want to create..."></textarea>
 <button id="generateBtn" onclick="generateImage()">✨ Generate Image</button>
 <p class="status" id="imageStatus"></p>
 <div class="result" id="imageResult"></div>
@@ -242,8 +293,7 @@ placeholder="Describe the image you want to create..."></textarea>
 <div id="editPreview"></div>
 </div>
 
-<textarea id="editPrompt"
-placeholder="उदा. Background beach करा, कपड्यांचा रंग काळा करा, cinematic look द्या..."></textarea>
+<textarea id="editPrompt" placeholder="उदा. Background beach करा, कपड्यांचा रंग काळा करा, cinematic look द्या..."></textarea>
 
 <div class="mode-buttons">
 <button class="secondary" onclick="setEditPrompt('Background पूर्णपणे बदला आणि सुंदर नैसर्गिक background द्या.')">Background बदल</button>
@@ -275,6 +325,7 @@ let speechOn=true;
 let recognition=null;
 let listening=false;
 let selectedImage=null;
+let selectedAttachment=null;
 
 try{
 chats=JSON.parse(localStorage.getItem(KEY)||"[]");
@@ -399,45 +450,176 @@ e.preventDefault();sendMessage();
 }
 }
 
+/* PLUS UPLOAD FUNCTIONS */
+
+function toggleUploadMenu(){
+document.getElementById("uploadMenu").classList.toggle("show");
+}
+
+function chooseUpload(id){
+document.getElementById("uploadMenu").classList.remove("show");
+document.getElementById(id).click();
+}
+
+function selectAttachment(input){
+const file=input.files[0];
+if(!file)return;
+
+if(file.type==="application/pdf"){
+if(file.size>6*1024*1024){
+alert("PDF 6 MB पेक्षा लहान असावा.");
+input.value="";
+return;
+}
+}else if(["image/jpeg","image/png","image/webp"].includes(file.type)){
+if(file.size>6*1024*1024){
+alert("Photo 6 MB पेक्षा लहान असावा.");
+input.value="";
+return;
+}
+}else{
+alert("फक्त PDF, JPG, PNG किंवा WEBP फाईल निवडा.");
+input.value="";
+return;
+}
+
+const reader=new FileReader();
+
+reader.onload=()=>{
+selectedAttachment={
+name:file.name,
+type:file.type,
+data:reader.result
+};
+document.getElementById("attachmentName").textContent=
+(file.type==="application/pdf"?"📄 ":"🖼️ ")+file.name;
+document.getElementById("attachmentPreview").classList.add("show");
+};
+
+reader.onerror=()=>{
+alert("फाईल वाचता आली नाही.");
+};
+
+reader.readAsDataURL(file);
+input.value="";
+}
+
+function removeAttachment(){
+selectedAttachment=null;
+document.getElementById("attachmentPreview").classList.remove("show");
+document.getElementById("pdfUpload").value="";
+document.getElementById("photoUpload").value="";
+}
+
+/* SAFE JSON RESPONSE */
+
+async function readResponse(response){
+const raw=await response.text();
+let data;
+
+try{
+data=JSON.parse(raw);
+}catch{
+if(raw.startsWith("<?xml")||raw.startsWith("<")){
+throw new Error("Server कडून JSON ऐवजी XML/HTML उत्तर आले. Render Logs तपासा.");
+}
+throw new Error("Server चे उत्तर वाचता आले नाही.");
+}
+
+if(!response.ok){
+throw new Error(data.error||data.message||"Request Error");
+}
+return data;
+}
+
+/* CHAT + PDF + PHOTO */
+
 async function sendMessage(){
 if(busy)return;
+
 const input=document.getElementById("prompt");
 const message=input.value.trim();
-if(!message)return;
+
+if(!message&&!selectedAttachment){
+alert("प्रश्न लिहा किंवा PDF/Photo Upload करा.");
+return;
+}
+
 stopVoice();
 
 if(!currentChat()){
-const c={id:id(),title:message.slice(0,35),messages:[],updated:Date.now()};
+const title=message||selectedAttachment.name;
+const c={id:id(),title:title.slice(0,35),messages:[],updated:Date.now()};
 chats.unshift(c);currentId=c.id;
 }
 
 const c=currentChat();
-c.messages.push({role:"user",text:message});
-if(c.title==="New Chat")c.title=message.slice(0,35);
+
+let userText=message||"फाईल तपासा.";
+if(selectedAttachment){
+userText+="\n📎 "+selectedAttachment.name;
+}
+
+c.messages.push({role:"user",text:userText});
+
+if(c.title==="New Chat"){
+c.title=(message||selectedAttachment.name).slice(0,35);
+}
+
 const reply={role:"ai",text:"उत्तर तयार होत आहे..."};
 c.messages.push(reply);
+
+const attachment=selectedAttachment;
 input.value="";
-busy=true;document.getElementById("send").disabled=true;
+removeAttachment();
+
+busy=true;
+document.getElementById("send").disabled=true;
 save();renderAll();
 
 try{
-const response=await fetch("/api/chat",{
-method:"POST",headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message})
+let endpoint="/api/chat";
+let body={message};
+
+if(attachment){
+if(attachment.type==="application/pdf"){
+endpoint="/api/pdf";
+body={
+pdf:attachment.data,
+question:message||"या PDF मधील माहिती समजावून सांगा."
+};
+}else{
+endpoint="/api/vision";
+body={
+image:attachment.data,
+question:message||"या फोटोमध्ये काय दिसत आहे ते सांगा."
+};
+}
+}
+
+const response=await fetch(endpoint,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(body)
 });
-const data=await response.json();
-if(!response.ok)throw new Error(data.error||"Chat Error");
+
+const data=await readResponse(response);
 reply.text=data.text||"उत्तर मिळाले नाही.";
-renderMessages();speakAnswer(reply.text);
+renderMessages();
+speakAnswer(reply.text);
+
 }catch(e){
-reply.text="माफ करा! "+e.message;renderMessages();
+reply.text="माफ करा! "+e.message;
+renderMessages();
 }finally{
-busy=false;document.getElementById("send").disabled=false;
+busy=false;
+document.getElementById("send").disabled=false;
 save();renderAll();
 }
 }
 
 // IMAGE GENERATION
+
 async function generateImage(){
 const prompt=document.getElementById("imagePrompt").value.trim();
 const btn=document.getElementById("generateBtn");
@@ -445,25 +627,33 @@ const status=document.getElementById("imageStatus");
 const result=document.getElementById("imageResult");
 
 if(!prompt){alert("आधी Image Prompt लिहा.");return}
-btn.disabled=true;status.textContent="⏳ Image तयार होत आहे...";
+
+btn.disabled=true;
+status.textContent="⏳ Image तयार होत आहे...";
 result.innerHTML="";
 
 try{
 const response=await fetch("/api/image",{
-method:"POST",headers:{"Content-Type":"application/json"},
+method:"POST",
+headers:{"Content-Type":"application/json"},
 body:JSON.stringify({prompt})
 });
-const data=await response.json();
-if(!response.ok)throw new Error(data.error||"Image तयार झाली नाही.");
+
+const data=await readResponse(response);
+if(!data.image)throw new Error("Image मिळाली नाही.");
 
 showImageResult(data.image,result,"pranay-ai-image.png");
 status.textContent="✅ Image तयार झाली!";
+
 }catch(e){
 status.textContent="❌ "+e.message;
-}finally{btn.disabled=false}
+}finally{
+btn.disabled=false;
+}
 }
 
 // IMAGE EDITING
+
 function previewEditImage(){
 const file=document.getElementById("editFile").files[0];
 const area=document.getElementById("editPreview");
@@ -522,18 +712,15 @@ try{
 const response=await fetch("/api/edit-image",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-image:selectedImage,
-prompt
-})
+body:JSON.stringify({image:selectedImage,prompt})
 });
 
-const data=await response.json();
-if(!response.ok)throw new Error(data.error||"फोटो बदलता आला नाही.");
+const data=await readResponse(response);
 if(!data.image)throw new Error("Edited फोटो मिळाला नाही.");
 
 showImageResult(data.image,result,"pranay-ai-edited-image.png");
 status.textContent="✅ फोटो यशस्वीपणे बदलला!";
+
 }catch(e){
 status.textContent="❌ "+e.message;
 }finally{
@@ -566,6 +753,7 @@ document.getElementById("imageModal").classList.remove("show");
 }
 
 // VOICE INPUT
+
 function startVoice(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){alert("Voice Input साठी Chrome वापरा.");return}
